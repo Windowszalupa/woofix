@@ -2,7 +2,8 @@
 
 Woofix OS — дружелюбный дистрибутив Linux на основе [Void Linux](https://voidlinux.org) (glibc, runit). Маскот — далматинец Лапа.
 
-- [PLAN.md](PLAN.md) — план системы: основа, диск и снимки, загрузчик DoggeBOOT, установщик, рабочие столы, программы, этапы.
+- [PLAN.md](PLAN.md) — план системы: основа, диск и снимки, загрузчик DoggeBOOT, установщик, рабочие столы, дизайн, наборы программ, драйверы, безопасность и разбор дыр, этапы.
+- [design/board.png](design/board.png) — дизайн системы одной картинкой.
 - [RICES.md](RICES.md) — варианты оформления рабочих столов.
 - Загрузчик: https://github.com/Windowszalupa/DoggeBOOT
 - Сайт: https://woofix.xyz
