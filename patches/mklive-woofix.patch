@@ -1,0 +1,118 @@
+diff --git a/dracut/vmklive/adduser.sh b/dracut/vmklive/adduser.sh
+index 68d94b2..fcbc9f2 100644
+--- a/dracut/vmklive/adduser.sh
++++ b/dracut/vmklive/adduser.sh
+@@ -6,7 +6,7 @@ if ! type getarg >/dev/null 2>&1 && ! type getargbool >/dev/null 2>&1; then
+     . /lib/dracut-lib.sh
+ fi
+ 
+-echo void-live > ${NEWROOT}/etc/hostname
++echo woofix-live > ${NEWROOT}/etc/hostname
+ 
+ USERNAME=$(getarg live.user)
+ USERSHELL=$(getarg live.shell)
+diff --git a/installer.sh b/installer.sh
+index 8a1ca4f..e753265 100644
+--- a/installer.sh
++++ b/installer.sh
+@@ -97,7 +97,7 @@ WIDGET_SIZE="10 70"
+ DIALOG() {
+     rm -f $ANSWER
+     dialog --colors --keep-tite --no-shadow --no-mouse \
+-        --backtitle "${BOLD}${WHITE}Void Linux installation -- https://www.voidlinux.org (@@MKLIVE_VERSION@@)${RESET}" \
++        --backtitle "${BOLD}${WHITE}Woofix OS installation -- based on Void Linux (@@MKLIVE_VERSION@@)${RESET}" \
+         --cancel-label "Back" --aspect 20 "$@" 2>$ANSWER
+     return $?
+ }
+@@ -105,7 +105,7 @@ DIALOG() {
+ INFOBOX() {
+     # Note: dialog --infobox and --keep-tite don't work together
+     dialog --colors --no-shadow --no-mouse \
+-        --backtitle "${BOLD}${WHITE}Void Linux installation -- https://www.voidlinux.org (@@MKLIVE_VERSION@@)${RESET}" \
++        --backtitle "${BOLD}${WHITE}Woofix OS installation -- based on Void Linux (@@MKLIVE_VERSION@@)${RESET}" \
+         --title "${TITLE}" --aspect 20 --infobox "$@"
+ }
+ 
+@@ -686,7 +686,7 @@ menu_useraccount() {
+ 
+     while true; do
+         _preset=$(get_option USERLOGIN)
+-        [ -z "$_preset" ] && _preset="void"
++        [ -z "$_preset" ] && _preset="user"
+         DIALOG --inputbox "Enter a primary login name:" ${INPUTSIZE} "$_preset"
+         if [ $? -eq 0 ]; then
+             _userlogin="$(cat $ANSWER)"
+@@ -707,7 +707,7 @@ menu_useraccount() {
+ 
+     while true; do
+         _preset=$(get_option USERNAME)
+-        [ -z "$_preset" ] && _preset="Void User"
++        [ -z "$_preset" ] && _preset="Woofix User"
+         DIALOG --inputbox "Enter a display name for login '$(get_option USERLOGIN)' :" \
+             ${INPUTSIZE} "$_preset"
+         if [ $? -eq 0 ]; then
+@@ -1375,6 +1375,8 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+         rm -f $TARGETDIR/usr/sbin/void-installer
+         # Remove modified sddm.conf to let sddm use the defaults.
+         rm -f $TARGETDIR/etc/sddm.conf
++        # Woofix: no screen lock and no idle suspend only in the live session.
++        rm -f $TARGETDIR/etc/xdg/kscreenlockerrc $TARGETDIR/etc/xdg/powerdevilrc
+         # Remove live user.
+         echo "Removing $USERNAME live user from targetdir ..." >$LOG
+         chroot $TARGETDIR userdel -r $USERNAME >$LOG 2>&1
+@@ -1493,7 +1495,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+     umount_filesystems
+ 
+     # installed successfully.
+-    DIALOG --yesno "${BOLD}Void Linux has been installed successfully!${RESET}\n
++    DIALOG --yesno "${BOLD}Woofix OS has been installed successfully!${RESET}\n
+ Do you want to reboot the system?" ${YESNOSIZE}
+     if [ $? -eq 0 ]; then
+         shutdown -r now
+@@ -1508,7 +1510,7 @@ menu_source() {
+     DIALOG --title " Select installation source " \
+         --menu "$MENULABEL" 8 70 0 \
+         "Local" "Packages from ISO image" \
+-        "Network" "Base system only, downloaded from official repository"
++        "Network" "Plain Void Linux base system, no Woofix desktop"
+     case "$(cat $ANSWER)" in
+         "Local") src="local";;
+         "Network") src="net";
+@@ -1537,7 +1539,7 @@ menu() {
+         AFTER_HOSTNAME="Timezone"
+         DIALOG --default-item $DEFITEM \
+             --extra-button --extra-label "Settings" \
+-            --title " Void Linux installation menu " \
++            --title " Woofix OS installation menu " \
+             --menu "$MENULABEL" 10 70 0 \
+             "Keyboard" "Set system keyboard" \
+             "Network" "Set up the network" \
+@@ -1556,7 +1558,7 @@ menu() {
+         AFTER_HOSTNAME="Locale"
+         DIALOG --default-item $DEFITEM \
+             --extra-button --extra-label "Settings" \
+-            --title " Void Linux installation menu " \
++            --title " Woofix OS installation menu " \
+             --menu "$MENULABEL" 10 70 0 \
+             "Keyboard" "Set system keyboard" \
+             "Network" "Set up the network" \
+@@ -1617,13 +1619,12 @@ fi
+ #
+ # main()
+ #
+-DIALOG --title "${BOLD}${RED} Enter the void ... ${RESET}" --msgbox "\n
+-Welcome to the Void Linux installation. A simple and minimal \
+-Linux distribution made from scratch and built from the source package tree \
+-available for XBPS, a new alternative binary package system.\n\n
+-The installation should be pretty straightforward. If you are in trouble \
+-please join us at ${BOLD}#voidlinux${RESET} on ${BOLD}irc.libera.chat${RESET}.\n\n
+-${BOLD}https://www.voidlinux.org${RESET}\n\n" 16 80
++DIALOG --title "${BOLD} Woofix OS ${RESET}" --msgbox "\n
++Welcome to the Woofix OS installation. Woofix is a desktop system \
++built on Void Linux, with KDE Plasma.\n\n
++Choose ${BOLD}Local${RESET} as the source to install the system you see \
++in the live session. Installation guide and bug reports:\n\n
++${BOLD}https://github.com/Windowszalupa/woofix-iso${RESET}\n\n" 16 80
+ 
+ while true; do
+     menu

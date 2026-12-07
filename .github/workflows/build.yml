@@ -30,8 +30,16 @@ jobs:
 
       - name: Checks
         run: |
-          shellcheck -x build.sh postsetup.sh tests/check.sh
+          shellcheck -x build.sh postsetup.sh tests/check.sh tools/sign-iso.sh
           tests/check.sh
+
+      - name: Patch applies to pinned void-mklive
+        shell: bash
+        run: |
+          . ./sources.sh
+          git clone -q https://github.com/void-linux/void-mklive /tmp/mklive
+          git -C /tmp/mklive checkout -q "$MKLIVE_REV"
+          git -C /tmp/mklive apply --check "$PWD/patches/mklive-woofix.patch"
 
       - name: Build ISO
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')

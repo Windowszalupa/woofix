@@ -36,6 +36,8 @@ GitHub Actions гоняет проверки (`tests/check.sh`, shellcheck) на
 | `postsetup.sh` | шаг перед сборкой initramfs: PipeWire, кэш шрифтов |
 | `sources.sh` | закреплённые версии того, что скачивается при сборке |
 | `artwork/splash.png` | фон меню загрузки ISO |
+| `patches/mklive-woofix.patch` | правки void-mklive: имя Woofix в установщике и в имени хоста live, удаление live-настроек при установке |
+| `tools/sign-iso.sh`, `docs/SIGNING.md` | подпись образа minisign и её проверка |
 
 ## Лицензии
 

@@ -1,0 +1,3 @@
+# Sourced by /etc/sv/sddm/run. Void's plymouth has no runit hook, so without
+# this plymouthd keeps running after boot and reads from the consoles.
+plymouth quit --retain-splash || :
