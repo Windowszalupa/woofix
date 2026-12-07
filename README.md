@@ -1,0 +1,44 @@
+# woofix-iso
+
+Сборка live-образа **Woofix OS** с KDE Plasma. Woofix: дружелюбный дистрибутив на основе [Void Linux](https://voidlinux.org). План системы: [woofix-plan](https://github.com/Windowszalupa/woofix-plan).
+
+Первый ISO, этап 2 плана. В образе:
+
+- KDE Plasma на Wayland, тема «Ночь»: цветовая схема WoofixNight, иконки Papirus, шрифты Onest и JetBrains Mono, обои Woofix;
+- заставка загрузки Plymouth и экран входа SDDM в цветах Woofix;
+- русский язык, раскладки us/ru с переключением Alt+Shift;
+- файрвол nftables: входящие закрыты;
+- дополнительные настройки ядра поверх настроек Void (`rootfs/etc/sysctl.d/30-woofix.conf`);
+- zram и earlyoom, чтобы компьютер не зависал при нехватке памяти;
+- Firefox без телеметрии, Flathub в Discover;
+- sshd не включён.
+
+Своего репозитория пакетов и своего установщика пока нет. Ставь систему через `void-installer`, см. [docs/INSTALL.md](docs/INSTALL.md).
+
+## Сборка
+
+Нужен Void Linux и root, как для официальных образов Void:
+
+```
+./build.sh out
+```
+
+Скрипт берёт [void-mklive](https://github.com/void-linux/void-mklive) на закреплённом коммите, шрифты из google/fonts с проверкой хеша (`sources.sh`) и кладёт поверх системы файлы из `rootfs/`. На выходе ISO и файл `.sha256`.
+
+GitHub Actions гоняет проверки (`tests/check.sh`, shellcheck) на каждый push. ISO собирается по кнопке «Run workflow» или для тега версии.
+
+## Что где лежит
+
+| Путь | Что это |
+|---|---|
+| `packages.txt`, `services.txt` | пакеты и сервисы runit в образе |
+| `rootfs/` | наши файлы поверх системы: os-release, файрвол, sysctl, тема KDE, Plymouth, SDDM |
+| `postsetup.sh` | шаг перед сборкой initramfs: PipeWire, кэш шрифтов |
+| `sources.sh` | закреплённые версии того, что скачивается при сборке |
+| `artwork/splash.png` | фон меню загрузки ISO |
+
+## Лицензии
+
+Скрипты и настройки: MIT или Apache-2.0 на выбор. Логотип и обои Woofix: CC BY-SA 4.0. Шрифты Onest и JetBrains Mono: SIL OFL 1.1, текст лицензии лежит в образе. void-mklive и `void-installer`: BSD-2-Clause, проект Void Linux.
+
+Woofix не связан с проектом Void Linux и не одобрен им.

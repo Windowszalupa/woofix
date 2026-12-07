@@ -1,0 +1,8 @@
+# runit services enabled in the live ISO. sshd is left out on purpose.
+dbus
+NetworkManager
+sddm
+chronyd
+nftables
+zramen
+earlyoom
