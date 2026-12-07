@@ -25,10 +25,9 @@ for pkg in $(words packages.txt); do
 done
 
 # Every colour in the KDE scheme is an "r,g,b" triple.
-if grep -E '^[A-Za-z]+=' rootfs/usr/share/color-schemes/WoofixNight.colors \
-	| grep -E '^(Background|Foreground|Decoration|active|inactive)' \
-	| grep -vqE '=[0-9]{1,3},[0-9]{1,3},[0-9]{1,3}$'; then
-	bad "WoofixNight.colors has a colour that is not r,g,b"
-fi
+not_rgb=$(grep -E '^(Background|Foreground|Decoration|active|inactive)[A-Za-z]*=' \
+	rootfs/usr/share/color-schemes/WoofixNight.colors \
+	| grep -vE '=[0-9]{1,3},[0-9]{1,3},[0-9]{1,3}$' || true)
+[ -z "$not_rgb" ] || bad "WoofixNight.colors, not r,g,b: $not_rgb"
 
 exit $fail
