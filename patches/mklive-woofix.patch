@@ -12,7 +12,7 @@ index 68d94b2..fcbc9f2 100644
  USERNAME=$(getarg live.user)
  USERSHELL=$(getarg live.shell)
 diff --git a/installer.sh b/installer.sh
-index 8a1ca4f..e753265 100644
+index 8a1ca4f..d476c4c 100644
 --- a/installer.sh
 +++ b/installer.sh
 @@ -97,7 +97,7 @@ WIDGET_SIZE="10 70"
@@ -60,7 +60,19 @@ index 8a1ca4f..e753265 100644
          # Remove live user.
          echo "Removing $USERNAME live user from targetdir ..." >$LOG
          chroot $TARGETDIR userdel -r $USERNAME >$LOG 2>&1
-@@ -1493,7 +1495,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+@@ -1481,6 +1483,11 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+             -e 's|#\(GRUB_TERMINAL_OUTPUT\).*|\1=console|'
+     fi
+ 
++    # Woofix: name in the GRUB menu and the Plymouth splash at boot.
++    sed -i $TARGETDIR/etc/default/grub \
++        -e 's|^GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR="Woofix"|' \
++        -e 's|^\(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*\)"|\1 quiet splash"|'
++
+     # install bootloader.
+     set_bootloader
+ 
+@@ -1493,7 +1500,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
      umount_filesystems
  
      # installed successfully.
@@ -69,7 +81,7 @@ index 8a1ca4f..e753265 100644
  Do you want to reboot the system?" ${YESNOSIZE}
      if [ $? -eq 0 ]; then
          shutdown -r now
-@@ -1508,7 +1510,7 @@ menu_source() {
+@@ -1508,7 +1515,7 @@ menu_source() {
      DIALOG --title " Select installation source " \
          --menu "$MENULABEL" 8 70 0 \
          "Local" "Packages from ISO image" \
@@ -78,7 +90,7 @@ index 8a1ca4f..e753265 100644
      case "$(cat $ANSWER)" in
          "Local") src="local";;
          "Network") src="net";
-@@ -1537,7 +1539,7 @@ menu() {
+@@ -1537,7 +1544,7 @@ menu() {
          AFTER_HOSTNAME="Timezone"
          DIALOG --default-item $DEFITEM \
              --extra-button --extra-label "Settings" \
@@ -87,7 +99,7 @@ index 8a1ca4f..e753265 100644
              --menu "$MENULABEL" 10 70 0 \
              "Keyboard" "Set system keyboard" \
              "Network" "Set up the network" \
-@@ -1556,7 +1558,7 @@ menu() {
+@@ -1556,7 +1563,7 @@ menu() {
          AFTER_HOSTNAME="Locale"
          DIALOG --default-item $DEFITEM \
              --extra-button --extra-label "Settings" \
@@ -96,7 +108,7 @@ index 8a1ca4f..e753265 100644
              --menu "$MENULABEL" 10 70 0 \
              "Keyboard" "Set system keyboard" \
              "Network" "Set up the network" \
-@@ -1617,13 +1619,12 @@ fi
+@@ -1617,13 +1624,12 @@ fi
  #
  # main()
  #
