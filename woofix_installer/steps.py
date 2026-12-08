@@ -220,6 +220,9 @@ def install_steps(ctx: Ctx) -> list[Step]:
         # useradd leaves an existing home as it is (owner included).
         add(Step("Отдаю старую папку пользователю",
                  argv=chroot("chown", "-R", f"{cfg.login}:{cfg.login}", f"/home/{cfg.login}")))
+        # New homes get HOME_MODE 0700 from login.defs; an old folder may be open to all.
+        add(Step("Закрываю старую папку от других",
+                 argv=chroot("chmod", "0700", f"/home/{cfg.login}")))
     add(Step("Пароль пользователя", argv=chroot("chpasswd", "-c", "SHA512"),
              input=f"{cfg.login}:{cfg.password}\n", secret=True))
     add(Step("Права администратора", kind="write", path="/etc/sudoers.d/wheel",

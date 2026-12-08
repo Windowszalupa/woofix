@@ -219,6 +219,12 @@ def test_kept_home_gets_the_new_user_as_owner():
     assert steps.index(chown[0]) > steps.index(find(steps, "chroot", TARGET, "useradd")[0])
 
 
+def test_kept_home_folder_is_private_like_a_new_one():
+    # Void's login.defs gives new homes HOME_MODE 0700; an old folder may be 0755.
+    steps = install_steps(manual_ctx())
+    assert find(steps, "chroot", TARGET, "chmod", "0700", "/home/lana")
+
+
 def test_formatted_home_becomes_btrfs_and_needs_no_chown():
     steps = install_steps(manual_ctx(keep_home=False, home_fs="btrfs"))
     assert find(steps, "mkfs.btrfs", "--force", "--label", "Home", "/dev/nvme0n1p6")
