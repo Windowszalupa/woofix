@@ -30,7 +30,7 @@ events = {
 if state != "list":
     updater._set("updating")
 for e in events.get(state, []):
-    updater.event(e)
+    updater.handle(e)
 qmlRegisterSingletonInstance(Updater, "Woofix.Update", 1, 0, "Backend", updater)
 engine = QQmlApplicationEngine()
 warned = []
