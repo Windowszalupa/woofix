@@ -7,20 +7,25 @@ installer.sh:
   installed system.
 - GRUB_DISTRIBUTOR="Woofix" and "quiet splash" in /etc/default/grub.
 
-dracut/vmklive/adduser.sh: live hostname woofix-live.
+dracut/vmklive/adduser.sh: live hostname woofix-live; a fresh machine-id on
+every boot instead of the one dbus wrote when the image was built.
 
 mklive.sh, isolinux/isolinux.cfg.in: ISO volume label WOOFIX_LIVE.
 
 diff --git a/dracut/vmklive/adduser.sh b/dracut/vmklive/adduser.sh
-index 68d94b2..fcbc9f2 100644
+index 68d94b2..aca577f 100644
 --- a/dracut/vmklive/adduser.sh
 +++ b/dracut/vmklive/adduser.sh
-@@ -6,7 +6,7 @@ if ! type getarg >/dev/null 2>&1 && ! type getargbool >/dev/null 2>&1; then
+@@ -6,7 +6,11 @@ if ! type getarg >/dev/null 2>&1 && ! type getargbool >/dev/null 2>&1; then
      . /lib/dracut-lib.sh
  fi
  
 -echo void-live > ${NEWROOT}/etc/hostname
 +echo woofix-live > ${NEWROOT}/etc/hostname
++
++# dbus wrote machine-id when the image was built; give every boot its own.
++rm -f ${NEWROOT}/etc/machine-id ${NEWROOT}/var/lib/dbus/machine-id
++chroot ${NEWROOT} dbus-uuidgen --ensure
  
  USERNAME=$(getarg live.user)
  USERSHELL=$(getarg live.shell)
