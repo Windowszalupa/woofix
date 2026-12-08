@@ -1,0 +1,23 @@
+# Template file for 'woofix-kde'
+pkgname=woofix-kde
+version=0.1.0
+revision=1
+depends="woofix-base woofix-artwork kde-plasma kde-baseapps sddm
+ ark gwenview okular spectacle haruna discover flatpak flatpak-kcm
+ papirus-icon-theme"
+short_desc="Woofix OS KDE Plasma desktop with Woofix look and settings"
+maintainer="Windowszalupa <365761870+Windowszalupa@users.noreply.github.com>"
+license="MIT, Apache-2.0"
+homepage="https://github.com/Windowszalupa/woofix-packages"
+
+do_install() {
+	vinstall ${FILESDIR}/kdeglobals 644 etc/xdg
+	vinstall ${FILESDIR}/kxkbrc 644 etc/xdg
+	vinstall ${FILESDIR}/WoofixNight.colors 644 usr/share/color-schemes
+	vmkdir usr/share/plasma/look-and-feel
+	cp -r ${FILESDIR}/org.woofix.night.desktop ${DESTDIR}/usr/share/plasma/look-and-feel/
+	vinstall ${FILESDIR}/sddm-10-woofix.conf 644 etc/sddm.conf.d 10-woofix.conf
+	vinstall ${FILESDIR}/sddm-breeze-theme.conf.user 644 \
+		usr/share/sddm/themes/breeze theme.conf.user
+	vlicense ${FILESDIR}/LICENSE-MIT
+}

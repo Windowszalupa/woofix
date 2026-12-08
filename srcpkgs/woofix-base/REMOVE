@@ -1,0 +1,7 @@
+case "${ACTION}" in
+post)
+	[ "${UPDATE}" = yes ] && exit 0
+	echo "Woofix os-release stays in /usr/lib/os-release."
+	echo "Run 'xbps-install -f base-files' to get Void's back."
+	;;
+esac

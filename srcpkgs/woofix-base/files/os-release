@@ -1,0 +1,9 @@
+NAME="Woofix OS"
+ID=woofix
+ID_LIKE=void
+PRETTY_NAME="Woofix OS"
+HOME_URL="https://woofix.xyz/"
+SUPPORT_URL="https://discord.gg/RsvK9VAXt"
+BUG_REPORT_URL="https://github.com/Windowszalupa/woofix-iso/issues"
+LOGO=woofix-logo
+ANSI_COLOR="0;38;2;74;222;128"

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Woofix OS"
+            }
+        ],
+        "Description": "Woofix Night: dark green, the Woofix default",
+        "Description[ru]": "Woofix Ночь: тёмно-зелёная тема Woofix по умолчанию",
+        "Id": "org.woofix.night.desktop",
+        "License": "MIT OR Apache-2.0",
+        "Name": "Woofix Night",
+        "Name[ru]": "Woofix Ночь",
+        "Website": "https://woofix.xyz"
+    },
+    "X-Plasma-APIVersion": "2"
+}

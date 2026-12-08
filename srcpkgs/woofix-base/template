@@ -1,0 +1,28 @@
+# Template file for 'woofix-base'
+pkgname=woofix-base
+version=0.1.0
+revision=1
+create_wrksrc=yes
+depends="nftables zramen earlyoom chrony"
+short_desc="Woofix OS base settings: os-release, firewall, sysctl"
+maintainer="Windowszalupa <365761870+Windowszalupa@users.noreply.github.com>"
+license="MIT, Apache-2.0"
+homepage="https://github.com/Windowszalupa/woofix-packages"
+distfiles="https://dl.flathub.org/repo/flathub.flatpakrepo"
+checksum=3371dd250e61d9e1633630073fefda153cd4426f72f4afa0c3373ae2e8fea03a
+skip_extraction="flathub.flatpakrepo"
+conf_files="/etc/nftables.conf"
+
+do_install() {
+	# base-files owns /usr/lib/os-release. INSTALL copies ours over it, and
+	# the preserve line keeps base-files updates from putting Void's back.
+	vinstall ${FILESDIR}/os-release 644 usr/share/woofix
+	vinstall ${FILESDIR}/xbps-preserve.conf 644 usr/share/xbps.d 10-woofix.conf
+
+	vinstall ${FILESDIR}/nftables.conf 644 etc
+	vinstall ${FILESDIR}/30-woofix.conf 644 usr/lib/sysctl.d
+	vinstall ${FILESDIR}/policies.json 644 etc/firefox/policies
+	vinstall ${FILESDIR}/sddm-conf 644 etc/sv/sddm conf
+	vsrccopy flathub.flatpakrepo ${DESTDIR}/etc/flatpak/remotes.d
+	vlicense ${FILESDIR}/LICENSE-MIT
+}
