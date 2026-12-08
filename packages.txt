@@ -19,6 +19,8 @@ woofix-kde
 woofix-installer snapper btrfs-progs
 # cron runs snapper's hourly script: daily snapshots and cleanup.
 cronie
+# System update between two snapshots (PLAN.md «Диск»).
+woofix-update
 # Partition editor for the installer's "Разметить самому".
 partitionmanager
 
