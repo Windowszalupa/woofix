@@ -1,16 +1,16 @@
 # Template file for 'woofix-installer'
 pkgname=woofix-installer
 version=0.1.0
-revision=1
-_commit=be46175e88e4c9f2fc9a5085e175e006f7a9e864
-depends="python3 python3-pyside6 qt6-declarative polkit util-linux btrfs-progs
+revision=2
+_commit=1afad1b32faba4daf6b74677c6ea3705b2141270
+depends="python3 python3-pyside6-declarative polkit util-linux btrfs-progs
  dosfstools cryptsetup snapper grub woofix-artwork"
 short_desc="Woofix OS graphical installer"
 maintainer="Windowszalupa <365761870+Windowszalupa@users.noreply.github.com>"
 license="MIT, Apache-2.0"
 homepage="https://github.com/Windowszalupa/woofix-installer"
 distfiles="https://github.com/Windowszalupa/woofix-installer/archive/${_commit}.tar.gz"
-checksum=b956bc73d6c65518bde8b3ab143096922a7fcf6b883e3e1cbd315f04e5142a54
+checksum=08c628a4cd2bb9ceebc35a8b78bf3243f3860d5a8794fe3efd5a9626c177f7c4
 python_version=3
 
 do_install() {
