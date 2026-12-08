@@ -12,8 +12,10 @@ from dataclasses import dataclass
 
 NONFREE = "void-repo-nonfree"
 MULTILIB = ("void-repo-multilib", "void-repo-multilib-nonfree")
-# 32-bit userland for Steam and Wine, as the steam package README asks.
-STEAM_32BIT = ("libgcc-32bit", "libstdc++-32bit", "libdrm-32bit", "libglvnd-32bit")
+# 32-bit userland for Steam and Wine, as the steam package README asks. Mesa
+# covers Intel and AMD; there is no NVIDIA driver choice yet.
+STEAM_32BIT = ("libgcc-32bit", "libstdc++-32bit", "libdrm-32bit", "libglvnd-32bit",
+               "mesa-dri-32bit")
 
 
 @dataclass(frozen=True)
@@ -52,18 +54,12 @@ SETS = (
 BY_ID = {s.id: s for s in SETS}
 
 
-def resolve(ids: list[str], gpu: str | None = None) -> tuple[list[str], list[str]]:
-    """(repository packages to add first, packages to install) for the sets.
-
-    gpu is "intel", "amd", "nvidia" or None; games on Mesa need the 32-bit
-    Mesa drivers, NVIDIA brings its own 32-bit libraries with the driver.
-    """
+def resolve(ids: list[str]) -> tuple[list[str], list[str]]:
+    """(repository packages to add first, packages to install) for the sets."""
     repos: list[str] = []
     pkgs: list[str] = []
     for set_id in ids:
         s = BY_ID[set_id]
         repos += [r for r in s.repos if r not in repos]
         pkgs += [p for p in s.packages if p not in pkgs]
-    if "games" in ids and gpu in ("intel", "amd", None):
-        pkgs.append("mesa-dri-32bit")
     return repos, pkgs

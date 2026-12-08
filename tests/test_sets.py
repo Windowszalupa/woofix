@@ -6,14 +6,9 @@ def test_ids_are_unique():
 
 
 def test_games_bring_repos_and_32bit_mesa():
-    repos, pkgs = resolve(["games"], gpu="amd")
+    repos, pkgs = resolve(["games"])
     assert repos == ["void-repo-nonfree", "void-repo-multilib", "void-repo-multilib-nonfree"]
     assert "steam" in pkgs and "mesa-dri-32bit" in pkgs
-
-
-def test_nvidia_games_skip_mesa_32bit():
-    _, pkgs = resolve(["games"], gpu="nvidia")
-    assert "mesa-dri-32bit" not in pkgs
 
 
 def test_shared_packages_are_listed_once():

@@ -36,3 +36,21 @@ def test_summary_with_full_name_shows_both():
     for k, v in (("fullname", "Лана"), ("login", "lana"), ("hostname", "lana-pc")):
         inst.set(k, v)
     assert user_row(inst) == "Лана (lana), компьютер lana-pc"
+
+
+def test_helper_that_exits_silently_ends_the_install():
+    # pkexec cancelled or refused: the helper never runs and prints nothing.
+    inst = demo()
+    results = []
+    inst.finished.connect(lambda ok, msg: results.append((ok, msg)))
+    inst._ended(126, None)
+    assert results and results[0][0] is False
+
+
+def test_helper_that_reported_an_error_is_not_reported_twice():
+    inst = demo()
+    results = []
+    inst.finished.connect(lambda ok, msg: results.append(ok))
+    inst._handle({"error": "boom"})
+    inst._ended(1, None)
+    assert results == [False]

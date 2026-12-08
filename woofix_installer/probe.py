@@ -15,7 +15,7 @@ from pathlib import Path
 from .layout import Disk, Part
 
 LIVE_LABEL = "WOOFIX_LIVE"
-LSBLK_COLUMNS = "NAME,PATH,SIZE,TYPE,RO,RM,ROTA,TRAN,MODEL,FSTYPE,LABEL,MOUNTPOINTS,PTTYPE,LOG-SEC"
+LSBLK_COLUMNS = "NAME,PATH,SIZE,TYPE,RO,ROTA,MODEL,FSTYPE,LABEL,MOUNTPOINTS,PTTYPE,LOG-SEC"
 SECURE_BOOT_VAR = "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
 
 
@@ -50,8 +50,7 @@ def candidate_disks(lsblk: dict) -> list[dict]:
             "path": dev["path"],
             "size": dev["size"],
             "model": (dev.get("model") or "").strip(),
-            "transport": dev.get("tran"),
-            "removable": bool(dev.get("rm")),
+            "sector": dev.get("log-sec") or 512,
             "ssd": not dev.get("rota"),
             "table": dev.get("pttype"),
             "systems": systems,
@@ -133,8 +132,8 @@ def run_lsblk() -> dict:
     return json.loads(out)
 
 
-def run_sfdisk(path: str, size: int) -> Disk:
+def run_sfdisk(path: str, size: int, sector: int) -> Disk:
     proc = subprocess.run(["sfdisk", "-J", path], capture_output=True, text=True)
     # sfdisk exits 1 with no output when the disk has no partition table.
     data = json.loads(proc.stdout) if proc.returncode == 0 and proc.stdout.strip() else None
-    return disk_from_sfdisk(data, size=size, path=path)
+    return disk_from_sfdisk(data, size=size, path=path, sector=sector)

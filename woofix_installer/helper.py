@@ -44,10 +44,9 @@ def emit(**msg) -> None:
 class Runner:
     """Runs steps; split out so the tests can swap the process calls."""
 
-    def __init__(self, ctx: Ctx, log, root: Path = Path("/")):
-        self.ctx, self.log, self.root = ctx, log, root
+    def __init__(self, ctx: Ctx, log):
+        self.ctx, self.log = ctx, log
 
-    # Process calls -------------------------------------------------------
     def call(self, argv: list[str], input: str | None = None, secret: bool = False,
              may_fail: bool = False) -> str:
         self.log.write("$ " + " ".join(argv) + ("  < (скрыто)" if secret and input else "") + "\n")
@@ -64,10 +63,8 @@ class Runner:
     def target(self, path: str) -> Path:
         return Path(TARGET) / path.lstrip("/")
 
-    # Steps -----------------------------------------------------------------
     def run(self, step: Step) -> None:
-        handler = getattr(self, "do_" + step.kind)
-        handler(step)
+        getattr(self, "do_" + step.kind)(step)
 
     def do_run(self, step: Step) -> None:
         self.call(step.argv, input=step.input, secret=step.secret, may_fail=step.may_fail)
@@ -168,7 +165,7 @@ def build_ctx(cfg: InstallConfig) -> Ctx:
         raise ValueError("; ".join(errors.values()))
     info = disks[cfg.disk]
     bits = probe.uefi_bits()
-    layout = plan(probe.run_sfdisk(cfg.disk, info["size"]), mode=cfg.disk_mode, uefi=bool(bits))
+    layout = plan(probe.run_sfdisk(cfg.disk, info["size"], info["sector"]), mode=cfg.disk_mode, uefi=bool(bits))
     repos, packages = resolve(cfg.sets)
     return Ctx(cfg=cfg, layout=layout, uefi_bits=bits, ssd=info["ssd"],
                kernel=os.uname().release, repos=repos, packages=packages)

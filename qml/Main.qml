@@ -62,7 +62,7 @@ ApplicationWindow {
             summaryPage.refresh()
     }
 
-    // Demo screenshots: `--demo` plus WOOFIX_PAGE=<n> opens that page.
+    // `--page <n>` opens page n; tools/shot.py uses it with --demo.
     Component.onCompleted: {
         const page = Qt.application.arguments.indexOf("--page")
         if (page >= 0)

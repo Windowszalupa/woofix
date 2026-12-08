@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -34,10 +33,10 @@ MIN_DISK = 22 * 1024 ** 3
 
 DEMO_DISKS = [
     {"path": "/dev/nvme0n1", "size": 512 * 1024 ** 3, "model": "Samsung SSD 980",
-     "transport": "nvme", "removable": False, "ssd": True, "table": "gpt",
+     "sector": 512, "ssd": True, "table": "gpt",
      "systems": ["Windows"], "free": 210 * 1024 ** 3},
     {"path": "/dev/sda", "size": 1000 * 1024 ** 3, "model": "WDC WD10EZEX",
-     "transport": "sata", "removable": False, "ssd": False, "table": None,
+     "sector": 4096, "ssd": False, "table": None,
      "systems": [], "free": 1000 * 1024 ** 3},
 ]
 
@@ -72,6 +71,7 @@ class Installer(QObject):
         self._cfg = InstallConfig(language="ru", keymap="ru", timezone="Europe/Moscow")
         self._proc: QProcess | None = None
         self._buf = b""
+        self._over = False
         self._zones = timezones()
         if demo:
             self._disks = DEMO_DISKS
@@ -85,11 +85,6 @@ class Installer(QObject):
             self._facts = {"ram": probe.mem_total(), "uefi": probe.uefi_bits(),
                            "secure_boot": probe.secure_boot(), "battery": probe.on_battery(),
                            "online": probe.online()}
-
-    # Read-only facts for the pages -------------------------------------------
-    @Property(bool, constant=True)
-    def demo(self):
-        return self._demo
 
     @Property("QVariantList", constant=True)
     def checks(self):
@@ -141,7 +136,6 @@ class Installer(QObject):
                         and d["free"] >= MIN_DISK})
         return out
 
-    # Answers --------------------------------------------------------------
     @Slot(str, "QVariant")
     def set(self, key: str, value) -> None:
         if key == "sets":
@@ -177,7 +171,6 @@ class Installer(QObject):
              + (", автовход" if c.autologin else "")],
         ]
 
-    # Installing -------------------------------------------------------------
     @Slot()
     def install(self) -> None:
         if self._demo:
@@ -186,7 +179,7 @@ class Installer(QObject):
         self._proc = QProcess(self)
         self._proc.readyReadStandardOutput.connect(self._read)
         self._proc.finished.connect(self._ended)
-        self._proc.start(shutil.which("pkexec") or "pkexec", [HELPER])
+        self._proc.start("pkexec", [HELPER])
         self._proc.write(json.dumps(self._cfg.to_dict()).encode())
         self._proc.closeWriteChannel()
 
@@ -194,18 +187,29 @@ class Installer(QObject):
         self._buf += bytes(self._proc.readAllStandardOutput())
         *lines, self._buf = self._buf.split(b"\n")
         for line in lines:
-            msg = json.loads(line)
-            if "progress" in msg:
-                self.progress.emit(msg["progress"], msg["title"])
-            elif msg.get("done"):
-                self.finished.emit(True, "")
-            elif "error" in msg:
-                where = f" Журнал: {msg['log']}" if "log" in msg else ""
-                self.finished.emit(False, msg["error"] + where)
+            self._handle(json.loads(line))
+
+    def _handle(self, msg: dict) -> None:
+        if "progress" in msg:
+            self.progress.emit(msg["progress"], msg["title"])
+        elif msg.get("done"):
+            self._over = True
+            self.finished.emit(True, "")
+        elif "error" in msg:
+            self._over = True
+            where = f" Журнал: {msg['log']}" if "log" in msg else ""
+            self.finished.emit(False, msg["error"] + where)
 
     def _ended(self, code: int, _status) -> None:
-        if code != 0 and self._buf:
-            self._read()
+        if self._over:
+            return
+        # pkexec exits 126 when the password prompt is cancelled and 127 when
+        # it refuses; then the helper never ran.
+        if code in (126, 127):
+            self.finished.emit(False, "Установка не началась: не получены права администратора.")
+        else:
+            self.finished.emit(False, f"Помощник установки неожиданно завершился (код {code}). "
+                                      "Журнал: /var/log/woofix-installer.log")
 
     @Slot()
     def reboot(self) -> None:

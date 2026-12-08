@@ -85,3 +85,15 @@ def test_sysfs_readers(tmp_path):
     assert on_battery(tmp_path) is True
     (ps / "AC/online").write_text("1\n")
     assert on_battery(tmp_path) is False
+
+
+def test_candidates_carry_the_logical_sector_size():
+    data = load("lsblk-vm.json")
+    vda = data["blockdevices"][2]
+    vda["children"][0]["mountpoints"] = []
+    vda["log-sec"] = 4096
+    assert candidate_disks(data)[0]["sector"] == 4096
+
+
+def test_empty_4k_disk_keeps_its_sector_size():
+    assert disk_from_sfdisk(None, size=10, path="/dev/sdb", sector=4096).sector == 4096
