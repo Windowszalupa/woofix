@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Update Woofix
+Name[ru]=Обновление Woofix
+Comment=Update the system with a snapshot before and after
+Comment[ru]=Обновить систему со снимком до и после
+Exec=woofix-update-gui
+Icon=woofix-logo
+Terminal=false
+Categories=System;

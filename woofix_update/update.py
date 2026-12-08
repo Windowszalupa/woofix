@@ -5,32 +5,56 @@ the snapshots: `snapper create --type pre`, `xbps-install -u`, `snapper
 create --type post`. Void's docs say xbps updates itself in a separate
 transaction, so when xbps is among the updates it goes first. Kernels land
 on /boot by themselves and Void's kernel hooks rebuild the GRUB menu.
+
+`woofix-update --json` prints one JSON object per line for the window:
+{"step": "pre", "state": "done", "number": "42"}, then {"done": true, ...}
+or {"error": "..."}.
 """
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 SNAPPER_CONFIG = Path("/etc/snapper/configs/root")
 MIN_BATTERY = 30  # PLAN.md: no update on battery below 30 %
+KERNEL_RE = re.compile(r"linux\d+\.\d+")
 
 
-def pending(dry_run: str) -> list[tuple[str, str]]:
-    """(pkgver, action) from `xbps-install -un`: one line per action,
+def pending(dry_run: str) -> list[tuple[str, str, int]]:
+    """(pkgver, action, download size) from `xbps-install -un`: one line per action,
     "<pkgver> <action> <arch> <repository> <installedsize> <downloadsize>"."""
     out = []
     for line in dry_run.splitlines():
         fields = line.split()
-        if len(fields) == 6:
-            out.append((fields[0], fields[1]))
+        if len(fields) == 6 and fields[5].isdigit():
+            out.append((fields[0], fields[1], int(fields[5])))
     return out
 
 
-def updates_xbps(packages: list[tuple[str, str]]) -> bool:
-    return any(pkgver.rsplit("-", 1)[0] == "xbps" for pkgver, _ in packages)
+def name_version(pkgver: str) -> tuple[str, str]:
+    name, _, version = pkgver.rpartition("-")
+    return name, version
+
+
+def updates_xbps(packages: list[tuple[str, str, int]]) -> bool:
+    return any(name_version(p[0])[0] == "xbps" for p in packages)
+
+
+def summary(packages: list[tuple[str, str, int]]) -> dict:
+    """What the window shows before the update."""
+    rows = []
+    for pkgver, _, _ in packages:
+        name, version = name_version(pkgver)
+        rows.append({"name": name, "version": version, "first": name == "xbps",
+                     "kernel": bool(KERNEL_RE.fullmatch(name))})
+    rows.sort(key=lambda r: (not r["first"], not r["kernel"], r["name"]))
+    return {"packages": rows, "download": sum(p[2] for p in packages),
+            "kernel": any(r["kernel"] for r in rows)}
 
 
 def low_battery(root: Path = Path("/")) -> bool:
@@ -65,52 +89,86 @@ def snapshot(sh, kind: str, description: str, pre: str | None = None) -> str:
     return out.strip() if code == 0 else ""
 
 
-def run(sh=sh, snapper_config: Path = SNAPPER_CONFIG, root: Path = Path("/")) -> int:
+def text(event: dict) -> None:
+    """Console form of the events."""
+    lines = {("sync", "start"): "Скачиваю список пакетов...",
+             ("pre", "done"): "Снимок до обновления: {number}.",
+             ("xbps", "start"): "Сначала обновляю xbps...",
+             ("packages", "start"): "Обновляю пакеты...",
+             ("post", "done"): "Снимок после обновления: {number}."}
+    if "step" in event:
+        line = lines.get((event["step"], event["state"]))
+        if line:
+            print(line.format(**event))
+    elif "error" in event:
+        print(event["error"])
+    elif "done" in event:
+        print("Обновлений нет, система свежая." if not event["count"] else "Готово.")
+    elif "note" in event:
+        print(event["note"])
+
+
+def run(sh=sh, snapper_config: Path = SNAPPER_CONFIG, root: Path = Path("/"), say=text) -> int:
+    def fail(message: str, code: int = 1) -> int:
+        say({"error": message})
+        return code
+
     if low_battery(root):
-        print(f"Заряд ниже {MIN_BATTERY} %. Подключи зарядку и запусти обновление снова.")
-        return 1
+        return fail(f"Заряд ниже {MIN_BATTERY} %. Подключи зарядку и запусти обновление снова.")
+    say({"step": "sync", "state": "start"})
     if sh(["xbps-install", "-S"])[0] != 0:
-        print("Не получилось скачать список пакетов. Проверь интернет.")
-        return 1
+        return fail("Не получилось скачать список пакетов. Проверь интернет.")
     code, out = sh(["xbps-install", "-un"], capture=True)
-    packages = pending(out)
     if code != 0:
-        print("xbps не смог посчитать обновления, подробности выше.")
-        return 1
+        return fail("xbps не смог посчитать обновления.")
+    packages = pending(out)
+    say({"step": "sync", "state": "done", "count": len(packages)})
     if not packages:
-        print("Обновлений нет, система свежая.")
+        say({"done": True, "count": 0})
         return 0
-    print(f"Обновлений: {len(packages)}.")
 
     pre = ""
     if snapper_config.exists():
+        say({"step": "pre", "state": "start"})
         pre = snapshot(sh, "pre", f"woofix-update: {len(packages)} пакетов")
         if not pre:
-            print("Не получилось сделать снимок, обновление отменено.")
-            return 1
-        print(f"Снимок до обновления: {pre}.")
+            return fail("Не получилось сделать снимок, обновление отменено.")
+        say({"step": "pre", "state": "done", "number": pre})
     else:
-        print("Снимки не настроены, обновляю без снимка.")
+        say({"note": "Снимки не настроены, обновляю без снимка."})
 
     code = 0
     if updates_xbps(packages):
+        say({"step": "xbps", "state": "start"})
         code = sh(["xbps-install", "-yu", "xbps"])[0]
+        if code == 0:
+            say({"step": "xbps", "state": "done"})
     if code == 0:
+        say({"step": "packages", "state": "start"})
         code = sh(["xbps-install", "-yu"])[0]
+        if code == 0:
+            say({"step": "packages", "state": "done"})
     if pre:
-        snapshot(sh, "post", "woofix-update", pre=pre)
+        say({"step": "post", "state": "start"})
+        post = snapshot(sh, "post", "woofix-update", pre=pre)
+        say({"step": "post", "state": "done", "number": post})
     if code != 0:
-        print("Обновление не закончилось."
-              + (f" Систему до него хранит снимок {pre}." if pre else ""))
-        return code
-    print("Готово.")
+        return fail("Обновление не закончилось."
+                    + (f" Систему до него хранит снимок {pre}." if pre else ""), code)
+    say({"done": True, "count": len(packages)})
     return 0
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
     if os.geteuid() != 0:
         print("Нужны права администратора: sudo woofix-update")
         return 2
+    if "--json" in argv:
+        # xbps and snapper write their own output to stdout; keep it off the JSON stream.
+        out = os.fdopen(os.dup(1), "w", buffering=1)
+        os.dup2(2, 1)
+        return run(say=lambda e: print(json.dumps(e, ensure_ascii=False), file=out))
     return run()
 
 
