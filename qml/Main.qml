@@ -17,7 +17,7 @@ ApplicationWindow {
                                   "Диск", "Пользователь", "Итог"]
     // Which validate() fields each page owns; Next stays off while one fails.
     readonly property var owns: [[], ["accepted_terms"], ["timezone"], ["desktop"], ["sets"],
-                                 ["disk", "disk_mode", "disk_password"],
+                                 ["disk", "disk_mode", "disk_password", "root_part", "boot_part", "home_part"],
                                  ["fullname", "login", "password", "hostname"], []]
     property int current: 0
     property bool installing: false
@@ -46,6 +46,9 @@ ApplicationWindow {
         return pageErrors(i).length === 0
     }
     function next() {
+        const page = pages.children[current]
+        if (page.advance && page.advance())
+            return
         if (!canLeave(current)) {
             shown = true
             return
@@ -174,7 +177,7 @@ ApplicationWindow {
                     KeyboardPage {}
                     DesktopPage {}
                     ProgramsPage {}
-                    DiskPage { errors: win.shown ? win.errors : ({}) }
+                    DiskPage { objectName: "diskPage"; errors: win.shown ? win.errors : ({}) }
                     UserPage { errors: win.shown ? win.errors : ({}) }
                     SummaryPage { id: summaryPage }
                     ProgressPage { id: progressPage }
@@ -195,7 +198,13 @@ ApplicationWindow {
                     WButton {
                         text: win.current === 0 ? "Выйти" : "Назад"
                         visible: !win.installing
-                        onClicked: win.current === 0 ? Qt.quit() : win.current -= 1
+                        onClicked: {
+                            const page = pages.children[win.current]
+                            if (win.current === 0)
+                                Qt.quit()
+                            else if (!(page.retreat && page.retreat()))
+                                win.current -= 1
+                        }
                     }
                     WButton {
                         primary: true

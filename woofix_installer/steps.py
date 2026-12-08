@@ -67,6 +67,7 @@ class Ctx:
     kernel: str
     repos: list[str] = field(default_factory=list)
     packages: list[str] = field(default_factory=list)
+    home_fs: str | None = None  # filesystem of a separate /home partition
 
     @property
     def boot(self) -> str:
@@ -75,6 +76,16 @@ class Ctx:
     @property
     def root_part(self) -> str:
         return part_path(self.cfg.disk, self.layout.root)
+
+    @property
+    def home(self) -> str | None:
+        return part_path(self.cfg.disk, self.layout.home) if self.layout.home else None
+
+    @property
+    def subvolumes(self) -> dict[str, str]:
+        if self.layout.home:
+            return {k: v for k, v in SUBVOLUMES.items() if v != "home"}
+        return SUBVOLUMES
 
     @property
     def root_dev(self) -> str:
@@ -86,10 +97,16 @@ def mount_options(subvol: str, ssd: bool) -> str:
     return opts + ",discard=async" if ssd else opts
 
 
-def fstab_text(root_uuid: str, boot_uuid: str, ssd: bool) -> str:
+def fstab_text(root_uuid: str, boot_uuid: str, ssd: bool,
+               home: tuple[str, str] | None = None) -> str:
+    """home: (uuid, fstype) of a separate /home partition."""
     lines = ["# <device> <mount point> <type> <options> <dump> <pass>"]
     for subvol, where in SUBVOLUMES.items():
+        if home and where == "home":
+            continue
         lines.append(f"UUID={root_uuid} /{where} btrfs {mount_options(subvol, ssd)} 0 0")
+    if home:
+        lines.append(f"UUID={home[0]} /home {home[1]} defaults,nosuid,nodev 0 2")
     lines.append(f"UUID={boot_uuid} /boot vfat defaults,umask=0077 0 2")
     lines.append("tmpfs /tmp tmpfs defaults,nosuid,nodev 0 0")
     return "\n".join(lines) + "\n"
@@ -117,7 +134,9 @@ def install_steps(ctx: Ctx) -> list[Step]:
     add = s.append
 
     # Disk
-    if not lay.append:
+    if not lay.script:
+        pass  # manual: the person made the partitions
+    elif not lay.append:
         add(Step("Очищаю диск", argv=["wipefs", "--all", cfg.disk]))
         add(Step("Размечаю диск", argv=["sfdisk", "--wipe", "always", cfg.disk], input=lay.script))
     else:
@@ -136,18 +155,24 @@ def install_steps(ctx: Ctx) -> list[Step]:
                  input=cfg.disk_password, secret=True, weight=2))
     add(Step("Создаю файловую систему Btrfs",
              argv=["mkfs.btrfs", "--force", "--label", "Woofix", ctx.root_dev]))
+    if ctx.home and not cfg.keep_home:
+        add(Step("Форматирую раздел /home",
+                 argv=["mkfs.btrfs", "--force", "--label", "Home", ctx.home]))
 
     # Subvolumes, then the final mounts
     add(Step("Создаю подтома", argv=["mount", ctx.root_dev, TARGET]))
-    for subvol in SUBVOLUMES:
+    for subvol in ctx.subvolumes:
         add(Step(f"Подтом {subvol}", argv=["btrfs", "subvolume", "create", f"{TARGET}/{subvol}"]))
     add(Step("Подключаю подтома", argv=["umount", TARGET]))
-    for subvol, where in SUBVOLUMES.items():
+    for subvol, where in ctx.subvolumes.items():
         point = f"{TARGET}/{where}".rstrip("/")
         if where:
             add(Step(f"Папка /{where}", argv=["mkdir", "-p", point]))
         add(Step(f"Подключаю /{where}",
                  argv=["mount", "-o", mount_options(subvol, ctx.ssd), ctx.root_dev, point]))
+    if ctx.home:
+        add(Step("Подключаю /home", argv=["mkdir", "-p", f"{TARGET}/home"]))
+        add(Step("Подключаю /home", argv=["mount", ctx.home, f"{TARGET}/home"]))
     add(Step("Подключаю раздел загрузки", argv=["mkdir", "-p", f"{TARGET}/boot"]))
     add(Step("Подключаю раздел загрузки", argv=["mount", ctx.boot, f"{TARGET}/boot"]))
 
@@ -185,6 +210,10 @@ def install_steps(ctx: Ctx) -> list[Step]:
     # People
     add(Step("Создаю пользователя", argv=chroot(
         "useradd", "-m", "-G", ",".join(USER_GROUPS), "-c", cfg.fullname or cfg.login, cfg.login)))
+    if ctx.home and cfg.keep_home:
+        # useradd leaves an existing home as it is (owner included).
+        add(Step("Отдаю старую папку пользователю",
+                 argv=chroot("chown", "-R", f"{cfg.login}:{cfg.login}", f"/home/{cfg.login}")))
     add(Step("Пароль пользователя", argv=chroot("chpasswd", "-c", "SHA512"),
              input=f"{cfg.login}:{cfg.password}\n", secret=True))
     add(Step("Права администратора", kind="write", path="/etc/sudoers.d/wheel",

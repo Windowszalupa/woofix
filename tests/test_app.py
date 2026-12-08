@@ -54,3 +54,36 @@ def test_helper_that_reported_an_error_is_not_reported_twice():
     inst._handle({"error": "boom"})
     inst._ended(1, None)
     assert results == [False]
+
+
+def test_demo_lists_partitions_of_the_chosen_disk():
+    inst = demo()
+    inst.set("disk", "/dev/nvme0n1")
+    parts = inst.partitions
+    assert [p["path"] for p in parts][:2] == ["/dev/nvme0n1p1", "/dev/nvme0n1p2"]
+    assert all({"number", "title", "size", "fstype", "esp"} <= set(p) for p in parts)
+
+
+def test_qml_numbers_become_partition_integers():
+    inst = demo()
+    inst.set("root_part", 7.0)
+    assert inst.get("root_part") == 7 and type(inst.get("root_part")) is int
+
+
+def test_manual_summary_names_what_gets_formatted():
+    inst = demo()
+    for k, v in dict(disk="/dev/nvme0n1", disk_mode="manual", boot_part=5, root_part=7,
+                     home_part=6, keep_home=True).items():
+        inst.set(k, v)
+    assert inst.formatted() == ["/dev/nvme0n1p5", "/dev/nvme0n1p7"]
+    inst.set("keep_home", False)
+    assert inst.formatted() == ["/dev/nvme0n1p5", "/dev/nvme0n1p7", "/dev/nvme0n1p6"]
+
+
+def test_manual_summary_lists_the_chosen_partitions():
+    inst = demo()
+    for k, v in dict(disk="/dev/nvme0n1", disk_mode="manual", boot_part=5, root_part=7,
+                     home_part=6, keep_home=True).items():
+        inst.set(k, v)
+    assert dict(inst.summary())["Диск"].endswith(
+        "система на nvme0n1p7, загрузка на nvme0n1p5, /home на nvme0n1p6 с файлами")

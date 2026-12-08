@@ -20,10 +20,13 @@ from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonInstance
 
 from . import probe, terms
 from .config import InstallConfig, validate
+from .layout import part_path
 from .sets import SETS
 
 QML_DIR = Path(__file__).resolve().parent.parent / "qml"
 FIELDS = {f.name for f in fields(InstallConfig)}
+INT_FIELDS = {f.name for f in fields(InstallConfig) if f.type == "int"}
+EDITOR = "partitionmanager"
 HELPER = "/usr/libexec/woofix-installer/helper"
 LAYOUTS = [
     {"id": "ru", "title": "Русская и английская", "hint": "переключение Alt+Shift"},
@@ -42,6 +45,18 @@ DEMO_DISKS = [
      "sector": 4096, "ssd": False, "table": None,
      "systems": [], "free": 1000 * 1024 ** 3},
 ]
+
+GiB = 1024 ** 3
+DEMO_PARTS = {"/dev/nvme0n1": [
+    {"number": 1, "size": 100 * 1024 ** 2, "fstype": "vfat", "label": "", "esp": True},
+    {"number": 2, "size": 16 * 1024 ** 2, "fstype": "", "label": "", "esp": False},
+    {"number": 3, "size": 292 * GiB, "fstype": "ntfs", "label": "Windows", "esp": False},
+    {"number": 5, "size": 1 * GiB, "fstype": "", "label": "", "esp": True},
+    {"number": 6, "size": 150 * GiB, "fstype": "ext4", "label": "home", "esp": False},
+    {"number": 7, "size": 68 * GiB, "fstype": "", "label": "", "esp": False},
+]}
+FS_NAMES = {"vfat": "FAT32", "ntfs": "NTFS", "ext4": "ext4", "btrfs": "Btrfs", "xfs": "XFS",
+            "swap": "подкачка", "crypto_LUKS": "зашифрован"}
 
 
 def gib(n: int) -> str:
@@ -69,11 +84,12 @@ class Installer(QObject):
         if demo:
             self._zones = DEMO_ZONES
             self._disks = DEMO_DISKS
+            self._lsblk = None
             self._facts = {"ram": 16 * 1024 ** 3, "uefi": 64, "secure_boot": True,
                            "battery": False, "online": True}
         else:
             self._zones = probe.timezones()
-            data = probe.run_lsblk()
+            data = self._lsblk = probe.run_lsblk()
             raw = {d["path"]: d for d in data["blockdevices"]}
             self._disks = [dict(d, free=free_space(raw[d["path"]]))
                            for d in probe.candidate_disks(data)]
@@ -132,7 +148,8 @@ class Installer(QObject):
                         "systems": ", ".join(d["systems"]), "size": d["size"] / 1024 ** 3,
                         "free": d["free"] / 1024 ** 3,
                         "canShare": bool(self._facts["uefi"]) and d["table"] == "gpt"
-                        and d["free"] >= MIN_DISK})
+                        and d["free"] >= MIN_DISK,
+                        "canManual": bool(self._facts["uefi"])})
         return out
 
     @Slot(str, "QVariant")
@@ -141,6 +158,8 @@ class Installer(QObject):
             raise KeyError(key)
         if key == "sets":
             value = [str(v) for v in value]
+        elif key in INT_FIELDS:
+            value = int(value)  # QML numbers arrive as float
         setattr(self._cfg, key, value)
         self.changed.emit()
 
@@ -152,7 +171,52 @@ class Installer(QObject):
     def errors(self):
         return validate(self._cfg, timezones=set(self._zones),
                         disks={d["path"] for d in self._disks},
-                        sets={s.id for s in SETS})
+                        sets={s.id for s in SETS},
+                        parts={p["number"]: p for p in self._parts()})
+
+    def _parts(self) -> list[dict]:
+        if self._lsblk is None:
+            return [dict(p, path=part_path(self._cfg.disk, p["number"]))
+                    for p in DEMO_PARTS.get(self._cfg.disk, [])]
+        return probe.partitions(self._lsblk, self._cfg.disk)
+
+    @Property("QVariantList", notify=changed)
+    def partitions(self):
+        out = []
+        for p in self._parts():
+            what = FS_NAMES.get(p["fstype"], p["fstype"]) or "пустой"
+            if p["esp"]:
+                what += ", раздел EFI"
+            if p["label"]:
+                what += f", «{p['label']}»"
+            size = p["size"]
+            size = gib(size) if size >= GiB else f"{size / 1024 ** 2:.0f} МБ"
+            out.append({"number": p["number"], "path": p["path"],
+                        "title": p["path"].rsplit("/", 1)[1], "size": size,
+                        "fstype": p["fstype"], "esp": p["esp"], "what": what})
+        return out
+
+    @Slot()
+    def refreshPartitions(self) -> None:
+        if self._lsblk is not None:
+            self._lsblk = probe.run_lsblk()
+        self.changed.emit()
+
+    @Slot()
+    def openPartitionEditor(self) -> None:
+        if not self._demo:
+            QProcess.startDetached(EDITOR, [])
+
+    @Slot(result="QVariantList")
+    def formatted(self) -> list[str]:
+        """Partitions that get formatted in manual mode, for the warnings."""
+        c = self._cfg
+        if c.disk_mode != "manual":
+            return []
+        numbers = [c.boot_part, c.root_part]
+        if c.home_part and not c.keep_home:
+            numbers.append(c.home_part)
+        return [part_path(c.disk, n) for n in numbers if n]
 
     @Slot(result="QVariantList")
     def summary(self):
@@ -160,7 +224,13 @@ class Installer(QObject):
         layout = next(l["title"] for l in LAYOUTS if l["id"] == c.keymap)
         names = {s.id: s.title for s in SETS}
         disk = next((d for d in self.disks if d["path"] == c.disk), {"title": c.disk})
-        how = "стереть диск целиком" if c.disk_mode == "erase" else "в свободное место"
+        how = {"erase": "стереть диск целиком", "free": "в свободное место"}.get(c.disk_mode, "")
+        if c.disk_mode == "manual":
+            def name(n: int) -> str:
+                return part_path(c.disk, n).rsplit("/", 1)[1]
+            how = f"система на {name(c.root_part)}, загрузка на {name(c.boot_part)}"
+            if c.home_part:
+                how += f", /home на {name(c.home_part)}" + (" с файлами" if c.keep_home else "")
         return [
             ["Раскладка", layout],
             ["Часовой пояс", c.timezone.replace("_", " ")],

@@ -8,8 +8,26 @@ PageBase {
     property var errors: ({})
     property var disk: Backend.disks.find(d => d.path === Backend.get("disk")) || null
     property string mode: Backend.get("disk_mode")
-    title: "Куда поставить"
-    lead: "Ничего не стирается, пока ты не нажмёшь «Установить» на последнем шаге."
+    // 1: the manual partitions view, reached with Next from "Разметить самому".
+    property int view: 0
+    title: view ? "Разделы вручную" : "Куда поставить"
+    lead: view ? "Создай или измени разделы в редакторе, потом выбери, какой раздел для чего."
+               : "Ничего не стирается, пока ты не нажмёшь «Установить» на последнем шаге."
+
+    function advance() {
+        if (view === 0 && mode === "manual") {
+            view = 1
+            return true
+        }
+        return false
+    }
+    function retreat() {
+        if (view === 1) {
+            view = 0
+            return true
+        }
+        return false
+    }
 
     Component.onCompleted: {
         if (!Backend.get("disk") && Backend.disks.length > 0)
@@ -17,6 +35,8 @@ PageBase {
     }
     function choose(d) {
         Backend.set("disk", d.path)
+        for (const key of ["root_part", "boot_part", "home_part"])
+            Backend.set(key, 0)
         page.disk = d
         page.setMode(d.canShare ? "free" : "erase")
     }
@@ -31,7 +51,7 @@ PageBase {
     Flow {
         Layout.fillWidth: true
         spacing: 12
-        visible: Backend.disks.length > 1
+        visible: page.view === 0 && Backend.disks.length > 1
         Repeater {
             model: Backend.disks
             delegate: ChoiceCard {
@@ -39,14 +59,15 @@ PageBase {
                 width: 300
                 ButtonGroup.group: diskGroup
                 text: modelData.title
-                summary: modelData.systems ? "Сейчас на нём: " + modelData.systems : "Пустой диск или неизвестная система"
+                summary: modelData.systems ? "Сейчас на нём: " + modelData.systems : "Пустой или с другой системой"
                 checked: page.disk && page.disk.path === modelData.path
                 onClicked: page.choose(modelData)
             }
         }
     }
     Text {
-        visible: Backend.disks.length === 1 && page.disk
+        visible: page.view === 0 && Backend.disks.length === 1 && page.disk
+        textFormat: Text.PlainText
         text: page.disk ? "Диск: " + page.disk.title + (page.disk.systems ? " (сейчас на нём " + page.disk.systems + ")" : "") : ""
         color: Theme.text
         font.family: Theme.font
@@ -56,26 +77,43 @@ PageBase {
     ChoiceCard {
         Layout.maximumWidth: 640
         Layout.fillWidth: true
-        visible: page.disk && page.disk.canShare
+        visible: page.view === 0 && page.disk && page.disk.canShare
         ButtonGroup.group: modeGroup
         text: page.disk && page.disk.systems ? "Рядом с " + page.disk.systems : "В свободное место"
-        summary: page.disk ? "Woofix займёт свободные " + Math.round(page.disk.free) + " ГБ, остальное на диске не тронем. При включении можно будет выбрать систему." : ""
+        summary: page.disk ? "Займёт свободные " + Math.round(page.disk.free) + " ГБ, остальное не тронем. Систему выберешь при включении." : ""
         checked: page.mode === "free"
         onClicked: page.setMode("free")
     }
     ChoiceCard {
         Layout.maximumWidth: 640
         Layout.fillWidth: true
+        visible: page.view === 0
         ButtonGroup.group: modeGroup
         text: "Стереть диск и поставить только Woofix"
         summary: "Всё, что на диске, удалится."
         checked: page.mode === "erase"
         onClicked: page.setMode("erase")
     }
+    ChoiceCard {
+        Layout.maximumWidth: 640
+        Layout.fillWidth: true
+        visible: page.view === 0 && page.disk && page.disk.canManual
+        ButtonGroup.group: modeGroup
+        text: "Разметить самому"
+        summary: "Создашь разделы в редакторе и выберешь, какой для чего."
+        checked: page.mode === "manual"
+        onClicked: page.setMode("manual")
+    }
+    ManualParts {
+        visible: page.view === 1
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        errors: page.errors
+    }
     Text {
         Layout.maximumWidth: 640
         Layout.fillWidth: true
-        visible: page.disk && page.disk.systems && !page.disk.canShare
+        visible: page.view === 0 && page.disk && page.disk.systems && !page.disk.canShare
         text: "Чтобы поставить Woofix рядом с " + (page.disk ? page.disk.systems : "") + ", освободи в ней от 22 ГБ (например, «Управление дисками» в Windows → «Сжать том») и запусти установку снова."
         color: Theme.muted
         font.family: Theme.font
@@ -89,12 +127,17 @@ PageBase {
         Layout.maximumWidth: 640
         Layout.fillWidth: true
         multi: true
-        text: "Зашифровать диск Woofix"
+        text: page.view ? "Зашифровать раздел системы" : "Зашифровать диск Woofix"
         summary: "Пароль диска спросим при каждом включении. Если его забыть, файлы не вернуть."
         checked: Backend.get("encrypt")
-        onToggled: Backend.set("encrypt", checked)
+        onToggled: {
+            Backend.set("encrypt", checked)
+            if (checked)
+                Qt.callLater(page.reveal, passwords)
+        }
     }
     RowLayout {
+        id: passwords
         visible: crypt.checked
         Layout.maximumWidth: 640
         spacing: 12
@@ -117,5 +160,5 @@ PageBase {
     function blocked() {
         return crypt.checked && pass2.text !== pass1.text
     }
-    Item { Layout.fillHeight: true }
+    Item { Layout.fillHeight: true; visible: page.view === 0 }
 }

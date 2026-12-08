@@ -83,7 +83,10 @@ class Runner:
         lay, disk = self.ctx.layout, self.ctx.cfg.disk
         table = json.loads(self.call(["sfdisk", "-J", disk]))["partitiontable"]
         starts = {p["node"]: p["start"] for p in table["partitions"]}
-        for number, start in ((lay.boot, lay.boot_start), (lay.root, lay.root_start)):
+        expected = [(lay.boot, lay.boot_start), (lay.root, lay.root_start)]
+        if lay.home:
+            expected.append((lay.home, lay.home_start))
+        for number, start in expected:
             if starts.get(part_path(disk, number)) != start:
                 raise StepFailed("Новые разделы легли не туда, где ждали. Установка остановлена, "
                                  "диск больше не трогаю.")
@@ -122,7 +125,9 @@ class Runner:
         os.chmod(dest, 0o600)
 
     def do_fstab(self, step: Step) -> None:
-        text = fstab_text(self.uuid(self.ctx.root_dev), self.uuid(self.ctx.boot), self.ctx.ssd)
+        home = (self.uuid(self.ctx.home), self.ctx.home_fs) if self.ctx.home else None
+        text = fstab_text(self.uuid(self.ctx.root_dev), self.uuid(self.ctx.boot), self.ctx.ssd,
+                          home)
         self.target("/etc/fstab").write_text(text)
 
     def do_grub(self, step: Step) -> None:
@@ -164,16 +169,24 @@ def open_log(path: Path):
 
 
 def build_ctx(cfg: InstallConfig) -> Ctx:
-    disks = {d["path"]: d for d in probe.candidate_disks(probe.run_lsblk())}
-    errors = validate(cfg, timezones=set(probe.timezones()), disks=set(disks), sets=set(BY_ID))
+    lsblk = probe.run_lsblk()
+    disks = {d["path"]: d for d in probe.candidate_disks(lsblk)}
+    parts = {p["number"]: p for p in probe.partitions(lsblk, cfg.disk)}
+    errors = validate(cfg, timezones=set(probe.timezones()), disks=set(disks), sets=set(BY_ID),
+                      parts=parts)
     if errors:
         raise ValueError("; ".join(errors.values()))
     info = disks[cfg.disk]
     bits = probe.uefi_bits()
-    layout = plan(probe.run_sfdisk(cfg.disk, info["size"], info["sector"]), mode=cfg.disk_mode, uefi=bool(bits))
+    picks = (cfg.boot_part, cfg.root_part, cfg.home_part)
+    layout = plan(probe.run_sfdisk(cfg.disk, info["size"], info["sector"]), mode=cfg.disk_mode,
+                  uefi=bool(bits), picks=picks)
     repos, packages = resolve(cfg.sets)
+    home_fs = None
+    if layout.home:
+        home_fs = parts[layout.home]["fstype"] if cfg.keep_home else "btrfs"
     return Ctx(cfg=cfg, layout=layout, uefi_bits=bits, ssd=info["ssd"],
-               kernel=os.uname().release, repos=repos, packages=packages)
+               kernel=os.uname().release, repos=repos, packages=packages, home_fs=home_fs)
 
 
 def main(argv: list[str] | None = None) -> int:

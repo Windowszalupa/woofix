@@ -28,31 +28,15 @@ PageBase {
         font.family: Theme.font
         font.pixelSize: Theme.body
     }
-    ComboBox {
+    WCombo {
         id: zone
         Layout.maximumWidth: 600
         Layout.fillWidth: true
         model: Backend.zones
-        font.family: Theme.font
-        font.pixelSize: Theme.body
         Accessible.name: "Часовой пояс"
         Component.onCompleted: currentIndex = Math.max(0, find(Backend.get("timezone")))
         onActivated: Backend.set("timezone", currentText)
         displayText: currentText.replace(/_/g, " ").replace("/", " / ")
-        contentItem: Text {
-            leftPadding: 12
-            text: zone.displayText
-            color: Theme.text
-            font: zone.font
-            verticalAlignment: Text.AlignVCenter
-        }
-        background: Rectangle {
-            implicitHeight: 40
-            radius: Theme.radius
-            color: Theme.bg
-            border.color: zone.activeFocus ? Theme.accent : Theme.line
-            border.width: zone.activeFocus ? 2 : 1
-        }
     }
     Item { Layout.fillHeight: true }
 }

@@ -174,3 +174,52 @@ def test_every_install_gets_its_own_machine_id():
     assert {"/etc/machine-id", "/var/lib/dbus/machine-id"} <= set(remove.paths)
     gen = steps.index(find(steps, "chroot", TARGET, "dbus-uuidgen", "--ensure")[0])
     assert steps.index(remove) < gen
+
+
+def manual_ctx(home=6, keep_home=True, home_fs="ext4", **over):
+    from woofix_installer.layout import ESP, LINUX, Part
+    c = cfg(disk="/dev/nvme0n1", disk_mode="manual", boot_part=5, root_part=7,
+            home_part=home, keep_home=keep_home, **over)
+    disk = Disk(path=c.disk, size=512 * GiB, sector=512, label="gpt", first_lba=2048,
+                last_lba=1_000_000_000,
+                parts=[Part(5, 4_000_000, 2_097_152, ESP), Part(6, 7_000_000, 40_000_000, LINUX),
+                       Part(7, 50_000_000, 60_000_000, LINUX)])
+    return Ctx(cfg=c, layout=plan(disk, mode="manual", uefi=True, picks=(5, 7, home)),
+               uefi_bits=64, ssd=True, kernel="6.18.67_1", home_fs=home_fs if home else None)
+
+
+def test_manual_never_rewrites_the_partition_table():
+    steps = install_steps(manual_ctx())
+    assert not find(steps, "sfdisk") and not find(steps, "wipefs")
+    assert any(s.kind == "verify_parts" for s in steps)
+
+
+def test_manual_formats_only_boot_and_root():
+    made = [s.argv[-1] for s in install_steps(manual_ctx()) if s.argv and s.argv[0].startswith("mkfs")]
+    assert made == ["/dev/nvme0n1p5", "/dev/nvme0n1p7"]
+
+
+def test_manual_home_is_mounted_instead_of_a_subvolume():
+    steps = install_steps(manual_ctx())
+    assert not find(steps, "btrfs", "subvolume", "create", f"{TARGET}/@home")
+    assert find(steps, "mount", "/dev/nvme0n1p6", f"{TARGET}/home")
+
+
+def test_kept_home_gets_the_new_user_as_owner():
+    steps = install_steps(manual_ctx())
+    chown = find(steps, "chroot", TARGET, "chown")
+    assert chown and chown[0].argv[3:] == ["-R", "lana:lana", "/home/lana"]
+    assert steps.index(chown[0]) > steps.index(find(steps, "chroot", TARGET, "useradd")[0])
+
+
+def test_formatted_home_becomes_btrfs_and_needs_no_chown():
+    steps = install_steps(manual_ctx(keep_home=False, home_fs="btrfs"))
+    assert find(steps, "mkfs.btrfs", "--force", "--label", "Home", "/dev/nvme0n1p6")
+    assert not find(steps, "chroot", TARGET, "chown")
+
+
+def test_fstab_mounts_home_without_suid_and_devices():
+    text = fstab_text("R", "B", ssd=True, home=("H", "ext4"))
+    assert "UUID=H /home ext4 defaults,nosuid,nodev 0 2" in text
+    assert "subvol=@home" not in text
+    assert "subvol=@home" in fstab_text("R", "B", ssd=True)

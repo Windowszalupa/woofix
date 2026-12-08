@@ -58,6 +58,7 @@ AbstractButton {
                 spacing: 8
                 Text {
                     text: card.text
+                    textFormat: Text.PlainText
                     color: Theme.text
                     font.family: Theme.font
                     font.pixelSize: 15
@@ -85,6 +86,7 @@ AbstractButton {
                 Layout.fillWidth: true
                 visible: card.summary !== ""
                 text: card.summary
+                textFormat: Text.PlainText
                 color: Theme.muted
                 font.family: Theme.font
                 font.pixelSize: 13

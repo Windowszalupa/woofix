@@ -12,10 +12,11 @@ import socket
 import subprocess
 from pathlib import Path
 
-from .layout import Disk, Part
+from .layout import ESP, Disk, Part
 
 LIVE_LABEL = "WOOFIX_LIVE"
-LSBLK_COLUMNS = "NAME,PATH,SIZE,TYPE,RO,ROTA,MODEL,FSTYPE,LABEL,MOUNTPOINTS,PTTYPE,LOG-SEC"
+LSBLK_COLUMNS = ("NAME,PATH,SIZE,TYPE,RO,ROTA,MODEL,FSTYPE,LABEL,MOUNTPOINTS,PTTYPE,LOG-SEC,"
+                 "PARTN,PARTTYPE")
 SECURE_BOOT_VAR = "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
 
 
@@ -56,6 +57,17 @@ def candidate_disks(lsblk: dict) -> list[dict]:
             "systems": systems,
         })
     return out
+
+
+def partitions(lsblk: dict, disk: str) -> list[dict]:
+    """Partitions of one disk from lsblk: number, size, filesystem, ESP or not."""
+    dev = next((d for d in lsblk.get("blockdevices", []) if d["path"] == disk), None)
+    if dev is None:
+        return []
+    return [{"number": p["partn"], "path": p["path"], "size": p["size"],
+             "fstype": p.get("fstype") or "", "label": p.get("label") or "",
+             "esp": (p.get("parttype") or "").upper() == ESP}
+            for p in dev.get("children") or [] if p.get("type") == "part"]
 
 
 def disk_from_sfdisk(sfdisk: dict | None, size: int, path: str | None = None,

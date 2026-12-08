@@ -97,3 +97,56 @@ def test_from_dict_refuses_wrong_types(field, value):
 
 def test_install_needs_accepted_terms():
     assert "accepted_terms" in validate(good(accepted_terms=False))
+
+
+PARTS = {
+    1: {"size": 100 * 1024 ** 2, "fstype": "vfat", "esp": True},
+    5: {"size": 1024 ** 3, "fstype": "", "esp": True},
+    6: {"size": 150 * 1024 ** 3, "fstype": "ext4", "esp": False},
+    7: {"size": 68 * 1024 ** 3, "fstype": "", "esp": False},
+    8: {"size": 10 * 1024 ** 3, "fstype": "", "esp": False},
+}
+
+
+def manual(**over):
+    return good(**{"disk_mode": "manual", "boot_part": 5, "root_part": 7, **over})
+
+
+def test_manual_with_root_and_boot_passes():
+    assert validate(manual(), parts=PARTS) == {}
+    assert validate(manual(home_part=6), parts=PARTS) == {}
+
+
+def test_manual_needs_root_and_boot():
+    errors = validate(good(disk_mode="manual"), parts=PARTS)
+    assert "root_part" in errors and "boot_part" in errors
+
+
+def test_manual_partition_cannot_serve_twice():
+    assert "home_part" in validate(manual(home_part=7), parts=PARTS)
+    assert "boot_part" in validate(manual(boot_part=7), parts=PARTS)
+
+
+def test_manual_partitions_must_exist():
+    assert "root_part" in validate(manual(root_part=9), parts=PARTS)
+
+
+def test_manual_root_needs_20_gb():
+    assert "root_part" in validate(manual(root_part=8), parts=PARTS)
+
+
+def test_manual_boot_must_be_a_big_enough_efi_partition():
+    assert "boot_part" in validate(manual(boot_part=1), parts=PARTS)   # 100 MB
+    assert "boot_part" in validate(manual(boot_part=8, root_part=7), parts=PARTS)  # not EFI
+
+
+def test_kept_home_needs_a_linux_filesystem():
+    assert "home_part" in validate(manual(home_part=8), parts=PARTS)
+    assert "home_part" not in validate(manual(home_part=8, keep_home=False), parts=PARTS)
+
+
+def test_partition_numbers_must_be_integers():
+    data = manual().to_dict()
+    data["root_part"] = "7; rm -rf /"
+    with pytest.raises(ValueError):
+        InstallConfig.from_dict(data)

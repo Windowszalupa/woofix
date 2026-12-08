@@ -12,3 +12,5 @@ DiskPage 1.0 DiskPage.qml
 UserPage 1.0 UserPage.qml
 SummaryPage 1.0 SummaryPage.qml
 ProgressPage 1.0 ProgressPage.qml
+ManualParts 1.0 ManualParts.qml
+WCombo 1.0 WCombo.qml

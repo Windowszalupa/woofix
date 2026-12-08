@@ -101,3 +101,32 @@ def test_free_mode_skips_numbers_already_taken():
     d.parts.append(Part(number=7, start=d.last_lba - 1000, size=1000, type=LINUX))
     lay = plan(d, mode="free", uefi=True)
     assert (lay.boot, lay.root) == (4, 5)
+
+
+def manual_disk():
+    return disk(parts=[Part(1, 2048, 204800, ESP), Part(5, 4_000_000, 2_097_152, ESP),
+                       Part(6, 7_000_000, 40_000_000, LINUX), Part(7, 50_000_000, 60_000_000, LINUX)])
+
+
+def test_manual_uses_the_chosen_partitions_and_writes_no_table():
+    lay = plan(manual_disk(), mode="manual", uefi=True, picks=(5, 7, 6))
+    assert lay.script == ""
+    assert (lay.boot, lay.root, lay.home) == (5, 7, 6)
+    assert (lay.boot_start, lay.root_start, lay.home_start) == (4_000_000, 50_000_000, 7_000_000)
+
+
+def test_manual_without_home():
+    lay = plan(manual_disk(), mode="manual", uefi=True, picks=(5, 7, 0))
+    assert lay.home is None
+
+
+def test_manual_needs_uefi_and_gpt():
+    with pytest.raises(LayoutError):
+        plan(manual_disk(), mode="manual", uefi=False, picks=(5, 7, 0))
+    with pytest.raises(LayoutError):
+        plan(disk(label="dos"), mode="manual", uefi=True, picks=(1, 2, 0))
+
+
+def test_manual_partition_that_vanished_stops_the_install():
+    with pytest.raises(LayoutError):
+        plan(manual_disk(), mode="manual", uefi=True, picks=(5, 9, 0))

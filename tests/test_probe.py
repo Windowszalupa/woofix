@@ -3,7 +3,8 @@ from pathlib import Path
 
 from woofix_installer.layout import ESP
 from woofix_installer.probe import (
-    candidate_disks, disk_from_sfdisk, mem_total, on_battery, secure_boot, timezones, uefi_bits,
+    candidate_disks, disk_from_sfdisk, mem_total, on_battery, partitions, secure_boot, timezones,
+    uefi_bits,
 )
 
 DATA = Path(__file__).parent / "data"
@@ -103,3 +104,27 @@ def test_timezones_come_from_zone1970_tab(tmp_path):
     (tmp_path / "zone1970.tab").write_text(
         "# comment\nRU\t+5545+03735\tEurope/Moscow\tMSK+00\nDE,DK\t+5230+01322\tEurope/Berlin\n")
     assert timezones(tmp_path) == ["Europe/Berlin", "Europe/Moscow"]
+
+
+def lsblk_with_parts():
+    part = lambda n, size, fs, ptype, label="": {
+        "name": f"nvme0n1p{n}", "path": f"/dev/nvme0n1p{n}", "size": size, "type": "part",
+        "fstype": fs, "label": label, "partn": n, "parttype": ptype, "mountpoints": [None]}
+    return {"blockdevices": [{
+        "name": "nvme0n1", "path": "/dev/nvme0n1", "size": 512 * 1024 ** 3, "type": "disk",
+        "children": [part(1, 100 * 1024 ** 2, "vfat", ESP.lower()),
+                     part(5, 1024 ** 3, None, "0fc63daf-8483-4772-8e79-3d69d8477de4"),
+                     part(6, 150 * 1024 ** 3, "ext4", "0fc63daf-8483-4772-8e79-3d69d8477de4", "home")]},
+        {"name": "sda", "path": "/dev/sda", "size": 8 * 1024 ** 3, "type": "disk"}]}
+
+
+def test_partitions_of_one_disk():
+    parts = partitions(lsblk_with_parts(), "/dev/nvme0n1")
+    assert [p["number"] for p in parts] == [1, 5, 6]
+    assert parts[0] == {"number": 1, "path": "/dev/nvme0n1p1", "size": 100 * 1024 ** 2,
+                        "fstype": "vfat", "label": "", "esp": True}
+    assert parts[1]["fstype"] == "" and not parts[1]["esp"]
+
+
+def test_partitions_of_a_disk_without_any():
+    assert partitions(lsblk_with_parts(), "/dev/sda") == []

@@ -11,7 +11,7 @@ import re
 from dataclasses import asdict, dataclass, field, fields
 
 DESKTOPS = ("kde", "niri", "xfce")
-DISK_MODES = ("erase", "free")
+DISK_MODES = ("erase", "free", "manual")
 LANGUAGES = ("ru", "en")
 # Console keymaps from kbd; the desktop layouts follow the same choice.
 KEYMAPS = ("ru", "us")
@@ -27,6 +27,10 @@ USER_GROUPS = ("wheel", "audio", "video", "cdrom", "optical", "kvm", "users", "x
 RESERVED_LOGINS = {"root", "anon", "nobody", "daemon", "bin", "sys", "sddm", "polkitd", "dbus"}
 
 MIN_PASSWORD = 4
+MIN_BOOT = 512 * 1024 ** 2
+MIN_ROOT = 20 * 1024 ** 3
+# A kept /home is mounted as it is, so it needs a filesystem Linux owners work on.
+HOME_FS = ("ext4", "btrfs", "xfs")
 # Passwords go to chpasswd and cryptsetup on stdin, one per line.
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
@@ -44,6 +48,11 @@ class InstallConfig:
     disk_password: str = ""
     fullname: str = ""
     accepted_terms: bool = False
+    # disk_mode "manual": partition numbers on `disk`, 0 for none.
+    boot_part: int = 0
+    root_part: int = 0
+    home_part: int = 0
+    keep_home: bool = True
     login: str = ""
     password: str = ""
     hostname: str = ""
@@ -73,11 +82,13 @@ class InstallConfig:
 
 
 def validate(cfg: InstallConfig, timezones: set[str] | None = None,
-             disks: set[str] | None = None, sets: set[str] | None = None) -> dict[str, str]:
+             disks: set[str] | None = None, sets: set[str] | None = None,
+             parts: dict[int, dict] | None = None) -> dict[str, str]:
     """Return {field: message in Russian}; empty when the config is good.
 
     timezones, disks and sets are what exists on this machine and in this
-    installer; None skips that check (the interface may not know yet).
+    installer; parts maps partition numbers of the chosen disk to their
+    size, fstype and esp flag. None skips that check.
     """
     errors: dict[str, str] = {}
 
@@ -102,6 +113,8 @@ def validate(cfg: InstallConfig, timezones: set[str] | None = None,
         errors["disk"] = "Выбери диск."
     elif disks is not None and cfg.disk not in disks:
         errors["disk"] = "Этого диска нет или на него ставить нельзя."
+    if cfg.disk_mode == "manual":
+        errors.update(_manual_errors(cfg, parts))
     if cfg.encrypt and len(cfg.disk_password) < 8:
         errors["disk_password"] = "Пароль диска: не короче 8 символов."
     elif cfg.encrypt and CONTROL_RE.search(cfg.disk_password):
@@ -121,4 +134,34 @@ def validate(cfg: InstallConfig, timezones: set[str] | None = None,
     if not HOSTNAME_RE.fullmatch(cfg.hostname):
         errors["hostname"] = ("Имя компьютера: латинские строчные буквы, цифры и «-», "
                               "до 63 символов, без «-» в начале и в конце.")
+    return errors
+
+
+def _manual_errors(cfg: InstallConfig, parts: dict[int, dict] | None) -> dict[str, str]:
+    errors: dict[str, str] = {}
+    if not cfg.root_part:
+        errors["root_part"] = "Выбери раздел для системы."
+    if not cfg.boot_part:
+        errors["boot_part"] = "Выбери раздел для загрузки."
+    if cfg.boot_part and cfg.boot_part == cfg.root_part:
+        errors["boot_part"] = "Один раздел выбран и для системы, и для загрузки."
+    if cfg.home_part and cfg.home_part in (cfg.root_part, cfg.boot_part):
+        errors["home_part"] = "Для /home нужен отдельный раздел."
+    if parts is None:
+        return errors
+    for name in ("root_part", "boot_part", "home_part"):
+        number = getattr(cfg, name)
+        if number and number not in parts:
+            errors.setdefault(name, "Этого раздела нет. Нажми «Обновить список».")
+    root, boot, home = (parts.get(n) for n in (cfg.root_part, cfg.boot_part, cfg.home_part))
+    if root and root["size"] < MIN_ROOT:
+        errors.setdefault("root_part", "Раздел системы меньше 20 ГБ.")
+    if boot and boot["size"] < MIN_BOOT:
+        errors.setdefault("boot_part", "Раздел загрузки меньше 512 МБ.")
+    elif boot and not boot["esp"]:
+        errors.setdefault("boot_part", "Раздел загрузки должен быть разделом EFI: "
+                                       "в редакторе отметь его флагом boot.")
+    if home and cfg.keep_home and home["fstype"] not in HOME_FS:
+        errors.setdefault("home_part", "Чтобы оставить файлы, на разделе должна быть ext4, "
+                                       "Btrfs или XFS. Или отформатируй его.")
     return errors

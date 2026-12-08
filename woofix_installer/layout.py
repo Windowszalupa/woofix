@@ -56,6 +56,8 @@ class Layout:
     boot_start: int
     root_start: int
     bios_boot: int | None = None
+    home: int | None = None
+    home_start: int | None = None
 
 
 def part_path(disk: str, number: int) -> str:
@@ -84,13 +86,16 @@ def free_regions(disk: Disk) -> list[tuple[int, int]]:
     return regions
 
 
-def plan(disk: Disk, mode: str, uefi: bool) -> Layout:
+def plan(disk: Disk, mode: str, uefi: bool, picks: tuple[int, int, int] = (0, 0, 0)) -> Layout:
+    """picks: (boot, root, home) partition numbers for mode "manual"."""
     align = MiB // disk.sector
     boot = BOOT_SIZE // disk.sector
     if mode == "erase":
         return _erase(disk, uefi, align, boot)
     if mode == "free":
         return _free(disk, uefi, align, boot)
+    if mode == "manual":
+        return _manual(disk, uefi, *picks)
     raise LayoutError(f"Неизвестный способ установки: {mode}")
 
 
@@ -137,3 +142,19 @@ def _free(disk: Disk, uefi: bool, align: int, boot: int) -> Layout:
     free_numbers = [n for n in range(1, 129) if n not in taken]
     return Layout(script=script, append=True, boot=free_numbers[0], root=free_numbers[1],
                   boot_start=start, root_start=root_start)
+
+
+def _manual(disk: Disk, uefi: bool, boot: int, root: int, home: int) -> Layout:
+    """Partitions the person made; nothing is written to the table."""
+    if not uefi:
+        raise LayoutError("Свои разделы можно выбрать только в режиме UEFI.")
+    if disk.label != "gpt":
+        raise LayoutError("Свои разделы можно выбрать только на диске GPT.")
+    starts = {p.number: p.start for p in disk.parts}
+    for number in (boot, root, home):
+        if number and number not in starts:
+            raise LayoutError(f"Раздела {number} больше нет на диске. "
+                              "Нажми «Обновить список» и выбери разделы снова.")
+    return Layout(script="", append=True, boot=boot, root=root,
+                  boot_start=starts[boot], root_start=starts[root],
+                  home=home or None, home_start=starts[home] if home else None)
