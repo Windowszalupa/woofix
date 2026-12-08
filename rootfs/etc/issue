@@ -2,7 +2,8 @@ Woofix OS live (\l)
 
 Users: anon and root, password: voidlinux. anon can use sudo without a password.
 
-Install to disk: sudo void-installer, Source: Local.
+Install to disk: "Install Woofix" on the desktop.
+Text-mode fallback: sudo void-installer, Source: Local.
 Guide: https://github.com/Windowszalupa/woofix-iso/blob/main/docs/INSTALL.md
 
 Woofix is built on Void Linux: https://voidlinux.org
