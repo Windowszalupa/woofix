@@ -50,28 +50,29 @@ def low_battery(root: Path = Path("/")) -> bool:
     return low and not mains
 
 
-def call(argv: list[str], capture: bool = False) -> tuple[int, str]:
+def sh(argv: list[str], capture: bool = False) -> tuple[int, str]:
+    """Run a command with the terminal attached; capture=True collects stdout."""
     proc = subprocess.run(argv, stdout=subprocess.PIPE if capture else None, text=True)
     return proc.returncode, proc.stdout or ""
 
 
-def snapshot(call, kind: str, description: str, pre: str | None = None) -> str:
+def snapshot(sh, kind: str, description: str, pre: str | None = None) -> str:
     argv = ["snapper", "-c", "root", "create", "-t", kind]
     if pre:
         argv += ["--pre-number", pre]
     argv += ["-p", "-c", "number", "-d", description]
-    code, out = call(argv, capture=True)
+    code, out = sh(argv, capture=True)
     return out.strip() if code == 0 else ""
 
 
-def run(call=call, snapper_config: Path = SNAPPER_CONFIG, root: Path = Path("/")) -> int:
+def run(sh=sh, snapper_config: Path = SNAPPER_CONFIG, root: Path = Path("/")) -> int:
     if low_battery(root):
         print(f"Заряд ниже {MIN_BATTERY} %. Подключи зарядку и запусти обновление снова.")
         return 1
-    if call(["xbps-install", "-S"])[0] != 0:
+    if sh(["xbps-install", "-S"])[0] != 0:
         print("Не получилось скачать список пакетов. Проверь интернет.")
         return 1
-    code, out = call(["xbps-install", "-un"], capture=True)
+    code, out = sh(["xbps-install", "-un"], capture=True)
     packages = pending(out)
     if code != 0:
         print("xbps не смог посчитать обновления, подробности выше.")
@@ -83,7 +84,7 @@ def run(call=call, snapper_config: Path = SNAPPER_CONFIG, root: Path = Path("/")
 
     pre = ""
     if snapper_config.exists():
-        pre = snapshot(call, "pre", f"woofix-update: {len(packages)} пакетов")
+        pre = snapshot(sh, "pre", f"woofix-update: {len(packages)} пакетов")
         if not pre:
             print("Не получилось сделать снимок, обновление отменено.")
             return 1
@@ -93,11 +94,11 @@ def run(call=call, snapper_config: Path = SNAPPER_CONFIG, root: Path = Path("/")
 
     code = 0
     if updates_xbps(packages):
-        code = call(["xbps-install", "-yu", "xbps"])[0]
+        code = sh(["xbps-install", "-yu", "xbps"])[0]
     if code == 0:
-        code = call(["xbps-install", "-yu"])[0]
+        code = sh(["xbps-install", "-yu"])[0]
     if pre:
-        snapshot(call, "post", "woofix-update", pre=pre)
+        snapshot(sh, "post", "woofix-update", pre=pre)
     if code != 0:
         print("Обновление не закончилось."
               + (f" Систему до него хранит снимок {pre}." if pre else ""))
