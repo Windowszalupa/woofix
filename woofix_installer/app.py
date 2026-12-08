@@ -18,7 +18,7 @@ from PySide6.QtCore import Property, QObject, QProcess, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication, QFontDatabase
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonInstance
 
-from . import probe
+from . import probe, terms
 from .config import InstallConfig, validate
 from .sets import SETS
 
@@ -118,6 +118,10 @@ class Installer(QObject):
     def sets(self):
         return [{"id": s.id, "title": s.title, "summary": s.summary, "nonfree": s.nonfree}
                 for s in SETS]
+
+    @Property("QVariantList", constant=True)
+    def terms(self):
+        return terms.sections(terms.TEXT)
 
     @Property("QVariantList", constant=True)
     def disks(self):

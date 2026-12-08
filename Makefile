@@ -4,7 +4,7 @@ LIB = $(DESTDIR)$(PREFIX)/lib/woofix-installer
 
 install:
 	install -d $(LIB)/woofix_installer $(LIB)/qml
-	install -m644 woofix_installer/*.py $(LIB)/woofix_installer/
+	install -m644 woofix_installer/*.py woofix_installer/terms.txt $(LIB)/woofix_installer/
 	install -m644 qml/qmldir qml/*.qml qml/logo.png $(LIB)/qml/
 	install -Dm755 bin/woofix-installer $(DESTDIR)$(PREFIX)/bin/woofix-installer
 	install -Dm755 bin/woofix-installer-helper $(DESTDIR)$(PREFIX)/libexec/woofix-installer/helper

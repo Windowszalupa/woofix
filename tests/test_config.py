@@ -5,7 +5,7 @@ from woofix_installer.config import InstallConfig, validate
 
 def good(**over):
     data = dict(disk="/dev/sda", login="lana", password="secret1", hostname="lana-pc",
-                fullname="Лана")
+                fullname="Лана", accepted_terms=True)
     data.update(over)
     return InstallConfig(**data)
 
@@ -93,3 +93,7 @@ def test_from_dict_refuses_wrong_types(field, value):
     data[field] = value
     with pytest.raises(ValueError):
         InstallConfig.from_dict(data)
+
+
+def test_install_needs_accepted_terms():
+    assert "accepted_terms" in validate(good(accepted_terms=False))

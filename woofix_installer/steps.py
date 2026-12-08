@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 from .config import USER_GROUPS, InstallConfig
 from .layout import Layout, part_path
+from .terms import INSTALLED as TERMS_PATH, TEXT as TERMS
 
 TARGET = "/mnt/woofix"
 MAPPER = "woofix"
@@ -178,6 +179,7 @@ def install_steps(ctx: Ctx) -> list[Step]:
                                          f"{TARGET}/etc/rc.conf"]))
     add(Step("Часовой пояс", argv=["ln", "-sf", f"/usr/share/zoneinfo/{cfg.timezone}",
                                    f"{TARGET}/etc/localtime"]))
+    add(Step("Условия использования", kind="write", path=TERMS_PATH, content=TERMS))
     add(Step("Имя компьютера", kind="write", path="/etc/hostname", content=cfg.hostname + "\n"))
 
     # People

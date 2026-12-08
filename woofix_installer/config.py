@@ -43,6 +43,7 @@ class InstallConfig:
     encrypt: bool = False
     disk_password: str = ""
     fullname: str = ""
+    accepted_terms: bool = False
     login: str = ""
     password: str = ""
     hostname: str = ""
@@ -82,6 +83,8 @@ def validate(cfg: InstallConfig, timezones: set[str] | None = None,
 
     if cfg.language not in LANGUAGES:
         errors["language"] = "Неизвестный язык."
+    if not cfg.accepted_terms:
+        errors["accepted_terms"] = "Без согласия с условиями установка не начнётся."
     if cfg.keymap not in KEYMAPS:
         errors["keymap"] = "Неизвестная раскладка."
     if cfg.desktop not in DESKTOPS:

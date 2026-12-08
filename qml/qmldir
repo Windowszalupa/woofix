@@ -4,6 +4,7 @@ ChoiceCard 1.0 ChoiceCard.qml
 WField 1.0 WField.qml
 PageBase 1.0 PageBase.qml
 HelloPage 1.0 HelloPage.qml
+TermsPage 1.0 TermsPage.qml
 KeyboardPage 1.0 KeyboardPage.qml
 DesktopPage 1.0 DesktopPage.qml
 ProgramsPage 1.0 ProgramsPage.qml

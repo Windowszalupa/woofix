@@ -13,10 +13,10 @@ ApplicationWindow {
     title: "Установка Woofix"
     color: Theme.bg
 
-    readonly property var steps: ["Привет", "Клавиатура и время", "Рабочий стол", "Программы",
+    readonly property var steps: ["Привет", "Условия", "Клавиатура и время", "Рабочий стол", "Программы",
                                   "Диск", "Пользователь", "Итог"]
     // Which validate() fields each page owns; Next stays off while one fails.
-    readonly property var owns: [[], ["timezone"], ["desktop"], ["sets"],
+    readonly property var owns: [[], ["accepted_terms"], ["timezone"], ["desktop"], ["sets"],
                                  ["disk", "disk_mode", "disk_password"],
                                  ["fullname", "login", "password", "hostname"], []]
     property int current: 0
@@ -170,6 +170,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     currentIndex: win.current
                     HelloPage {}
+                    TermsPage {}
                     KeyboardPage {}
                     DesktopPage {}
                     ProgramsPage {}
@@ -200,7 +201,8 @@ ApplicationWindow {
                         primary: true
                         visible: !win.installing
                         text: win.current === win.steps.length - 1 ? "Установить" : "Далее"
-                        enabled: win.current !== 0 || Backend.canInstall
+                        enabled: win.current === 0 ? Backend.canInstall
+                               : win.current !== 1 || win.errors.accepted_terms === undefined
                         onClicked: win.next()
                     }
                     WButton {
