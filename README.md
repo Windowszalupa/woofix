@@ -27,4 +27,4 @@
 
 ## Лицензии
 
-Наш код и оформление: MIT или Apache-2.0 на выбор (`LICENSE-MIT`, `LICENSE-APACHE`). Шрифты Onest и JetBrains Mono: SIL Open Font License 1.1, берутся из [google/fonts](https://github.com/google/fonts) с проверкой sha256. Основа: [Void Linux](https://voidlinux.org).
+Скрипты, настройки и тема Plymouth: MIT или Apache-2.0 на выбор (`LICENSE-MIT`, `LICENSE-APACHE`). Логотип и обои Woofix: CC BY-SA 4.0. Шрифты Onest и JetBrains Mono: SIL Open Font License 1.1, берутся из [google/fonts](https://github.com/google/fonts) с проверкой sha256. Основа: [Void Linux](https://voidlinux.org).
