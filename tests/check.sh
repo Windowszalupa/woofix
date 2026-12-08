@@ -12,8 +12,12 @@ for script in build.sh tests/check.sh; do
 	bash -n "$script" || bad "syntax: $script"
 done
 
+# The maintainer is the GitHub noreply address on purpose: no personal
+# mail in a public repository. xlint wants a deliverable one, so that one
+# message is dropped and every other xlint finding still fails the check.
 for template in srcpkgs/*/template; do
-	xlint "$template" || bad "xlint: $template"
+	lint=$(xlint "$template" | grep -v 'maintainer needs a valid address' || true)
+	[ -z "$lint" ] || bad "xlint: $lint"
 done
 
 for license in srcpkgs/*/files/LICENSE-MIT; do
