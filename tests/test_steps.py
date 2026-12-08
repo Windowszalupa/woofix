@@ -151,3 +151,17 @@ def test_live_files_go_before_the_user_is_created():
     remove = next(i for i, s in enumerate(steps) if s.kind == "remove")
     useradd = steps.index(find(steps, "chroot", TARGET, "useradd")[0])
     assert remove < useradd
+
+
+def rc_conf_edits(steps):
+    return [s.argv[2] for s in find(steps, "sed", "-i") if s.argv[-1] == f"{TARGET}/etc/rc.conf"]
+
+
+def test_russian_console_gets_a_cyrillic_font():
+    edits = rc_conf_edits(install_steps(ctx(language="ru")))
+    assert any('FONT="cyr-sun16"' in e for e in edits)
+
+
+def test_english_console_keeps_the_default_font():
+    edits = rc_conf_edits(install_steps(ctx(language="en")))
+    assert not any("FONT=" in e for e in edits)

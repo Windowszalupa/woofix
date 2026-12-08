@@ -168,6 +168,10 @@ def install_steps(ctx: Ctx) -> list[Step]:
     add(Step("Язык системы", argv=chroot("xbps-reconfigure", "-f", "glibc-locales"), weight=2))
     add(Step("Раскладка консоли", argv=["sed", "-i", f"s/^#\\?KEYMAP=.*/KEYMAP={cfg.keymap}/",
                                         f"{TARGET}/etc/rc.conf"]))
+    if cfg.language == "ru":
+        # The default console font has no Cyrillic; cyr-sun16 comes with kbd.
+        add(Step("Шрифт консоли", argv=["sed", "-i", 's/^#\\?FONT=.*/FONT="cyr-sun16"/',
+                                         f"{TARGET}/etc/rc.conf"]))
     add(Step("Часовой пояс", argv=["ln", "-sf", f"/usr/share/zoneinfo/{cfg.timezone}",
                                    f"{TARGET}/etc/localtime"]))
     add(Step("Имя компьютера", kind="write", path="/etc/hostname", content=cfg.hostname + "\n"))
