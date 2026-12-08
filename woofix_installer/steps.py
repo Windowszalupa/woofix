@@ -34,6 +34,7 @@ LIVE_FILES = (
     "/etc/sudoers.d/99-void-live", "/etc/polkit-1/rules.d/void-live.rules",
     "/etc/xdg/kscreenlockerrc", "/etc/xdg/powerdevilrc",
     "/usr/bin/void-installer", "/usr/sbin/void-installer",
+    "/etc/skel/Desktop/woofix-installer.desktop",
 )
 LIVE_PACKAGES = ("dialog", "xtools-minimal", "xmirror", "woofix-installer")
 

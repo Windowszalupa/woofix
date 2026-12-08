@@ -102,7 +102,7 @@ def test_live_leftovers_are_removed():
     removed = {p for s in steps if s.kind == "remove" for p in s.paths}
     for path in ("/etc/sudoers.d/99-void-live", "/etc/polkit-1/rules.d/void-live.rules",
                  "/etc/xdg/kscreenlockerrc", "/etc/xdg/powerdevilrc", "/etc/default/live.conf",
-                 "/etc/issue", "/etc/sddm.conf"):
+                 "/etc/issue", "/etc/sddm.conf", "/etc/skel/Desktop/woofix-installer.desktop"):
         assert path in removed
     assert find(steps, "chroot", TARGET, "userdel", "-r", "anon")
 
@@ -144,3 +144,10 @@ def test_set_repositories_come_before_their_packages():
     repo = find(steps, "chroot", TARGET, "xbps-install", "-Sy", "void-repo-nonfree")[0]
     pkg = find(steps, "chroot", TARGET, "xbps-install", "-Sy", "steam")[0]
     assert steps.index(repo) < steps.index(pkg)
+
+
+def test_live_files_go_before_the_user_is_created():
+    steps = install_steps(ctx())
+    remove = next(i for i, s in enumerate(steps) if s.kind == "remove")
+    useradd = steps.index(find(steps, "chroot", TARGET, "useradd")[0])
+    assert remove < useradd
