@@ -1,15 +1,15 @@
 # Template file for 'woofix-update'
 pkgname=woofix-update
 version=0.1.0
-revision=2
-_commit=48469f17c13af77627aab08bc24041c31f0affdd
+revision=3
+_commit=61ae888d5086a1961ae2863711a271ab3a1a7d65
 depends="python3 python3-pyside6-declarative polkit snapper woofix-artwork"
 short_desc="Woofix OS system update between Snapper snapshots"
 maintainer="Windowszalupa <365761870+Windowszalupa@users.noreply.github.com>"
 license="MIT, Apache-2.0"
 homepage="https://github.com/Windowszalupa/woofix-update"
 distfiles="https://github.com/Windowszalupa/woofix-update/archive/${_commit}.tar.gz"
-checksum=cda6490d4b38f50414be81077d5d6a8170f7e444e14e487ad5a82c7cb105f08d
+checksum=73de62da01f65ee8bfef169738fb0e5aed0e0a90d57f439947a1505beb4fd428
 python_version=3
 
 do_install() {
