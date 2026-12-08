@@ -1,7 +1,7 @@
 # Template file for 'woofix-base'
 pkgname=woofix-base
 version=0.1.0
-revision=1
+revision=2
 create_wrksrc=yes
 depends="nftables zramen earlyoom chrony"
 short_desc="Woofix OS base settings: os-release, firewall, sysctl"
