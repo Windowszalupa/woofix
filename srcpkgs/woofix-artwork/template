@@ -30,8 +30,8 @@ do_install() {
 
 	vinstall ${FILESDIR}/woofix-logo.png 644 usr/share/pixmaps
 	vmkdir usr/share/wallpapers
-	cp -r ${FILESDIR}/Woofix ${FILESDIR}/Woofix-Light ${DESTDIR}/usr/share/wallpapers/
+	cp -R ${FILESDIR}/Woofix ${FILESDIR}/Woofix-Light ${DESTDIR}/usr/share/wallpapers/
 	vmkdir usr/share/plymouth/themes
-	cp -r ${FILESDIR}/plymouth ${DESTDIR}/usr/share/plymouth/themes/woofix
+	cp -R ${FILESDIR}/plymouth ${DESTDIR}/usr/share/plymouth/themes/woofix
 	vlicense ${FILESDIR}/LICENSE-MIT
 }

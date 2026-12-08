@@ -35,7 +35,7 @@ git -C "$vp" fetch -q --filter=tree:0 origin "$VOID_PACKAGES_REV"
 git -C "$vp" checkout -q --force "$VOID_PACKAGES_REV"
 git -C "$vp" clean -qfd srcpkgs
 
-cp -r "$here"/srcpkgs/* "$vp/srcpkgs/"
+cp -R "$here"/srcpkgs/* "$vp/srcpkgs/"
 cat > "$vp/etc/conf" <<CONF
 XBPS_CHROOT_CMD=${XBPS_CHROOT_CMD:-uchroot}
 XBPS_HOSTDIR=$vp/hostdir
