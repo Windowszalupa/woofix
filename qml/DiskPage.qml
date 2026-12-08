@@ -114,7 +114,10 @@ PageBase {
         Layout.maximumWidth: 640
         Layout.fillWidth: true
         visible: page.view === 0 && page.disk && page.disk.systems && !page.disk.canShare
-        text: "Чтобы поставить Woofix рядом с " + (page.disk ? page.disk.systems : "") + ", освободи в ней от 22 ГБ (например, «Управление дисками» в Windows → «Сжать том») и запусти установку снова."
+        // Windows shrinks its own volume safely; other systems are resized here in the partition editor.
+        text: page.disk && page.disk.systems.indexOf("Windows") >= 0
+            ? "Чтобы поставить Woofix рядом с " + page.disk.systems + ", освободи от 22 ГБ («Управление дисками» в Windows → «Сжать том») и запусти установку снова."
+            : "Чтобы поставить Woofix рядом с " + (page.disk ? page.disk.systems : "") + ", выбери «Разметить самому»: в редакторе уменьши её раздел на 22 ГБ и создай разделы для Woofix."
         color: Theme.muted
         font.family: Theme.font
         font.pixelSize: 13

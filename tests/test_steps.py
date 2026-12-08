@@ -104,7 +104,14 @@ def test_live_leftovers_are_removed():
                  "/etc/xdg/kscreenlockerrc", "/etc/xdg/powerdevilrc", "/etc/default/live.conf",
                  "/etc/issue", "/etc/sddm.conf", "/etc/skel/Desktop/woofix-installer.desktop"):
         assert path in removed
-    assert find(steps, "chroot", TARGET, "userdel", "-r", "anon")
+    assert find(steps, "chroot", TARGET, "userdel", "anon")
+
+
+def test_live_user_removal_never_deletes_a_home_folder():
+    # A kept /home may hold someone's own "anon" folder; the live home is never copied.
+    for s in install_steps(manual_ctx(keep_home=True)):
+        if s.argv and "userdel" in s.argv:
+            assert "-r" not in s.argv
 
 
 def test_user_is_created_in_wheel_and_root_is_locked():

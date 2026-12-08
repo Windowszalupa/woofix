@@ -187,7 +187,7 @@ def install_steps(ctx: Ctx) -> list[Step]:
     add(Step("Убираю файлы live-режима", kind="remove", paths=LIVE_FILES))
     add(Step("Готовлю систему к настройке", kind="bind"))
     add(Step("Создаю свой номер системы", argv=chroot("dbus-uuidgen", "--ensure")))
-    add(Step("Удаляю пользователя live-режима", argv=chroot("userdel", "-r", "anon"),
+    add(Step("Удаляю пользователя live-режима", argv=chroot("userdel", "anon"),
              may_fail=True))
     add(Step("Выключаю автовход live-режима", argv=[
         "sed", "-i", "s/GETTY_ARGS=\"--noclear -a anon\"/GETTY_ARGS=\"--noclear\"/",

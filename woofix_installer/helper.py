@@ -29,6 +29,7 @@ from .sets import BY_ID, resolve
 from .steps import MAPPER, TARGET, Ctx, Step, fstab_text, grub_defaults, install_steps
 
 LOG = Path("/var/log/woofix-installer.log")
+COPY_CHUNK = 1024 * 1024
 API_MOUNTS = (("proc", ["-t", "proc", "proc"]), ("sys", ["--rbind", "/sys"]),
               ("dev", ["--rbind", "/dev"]), ("run", ["--rbind", "/run"]))
 
@@ -46,6 +47,7 @@ class Runner:
 
     def __init__(self, ctx: Ctx, log):
         self.ctx, self.log = ctx, log
+        self.report = lambda share: None  # run_steps sets it: share of the current step done
 
     def call(self, argv: list[str], input: str | None = None, secret: bool = False,
              may_fail: bool = False) -> str:
@@ -93,20 +95,42 @@ class Runner:
 
     def do_copy_rootfs(self, step: Step) -> None:
         # Like void-installer: tar the live root onto the target. /boot is on
-        # FAT, which keeps no owners or xattrs, so it is copied plainly.
+        # FAT, which keeps no owners or xattrs, so it is copied plainly. The
+        # live /home only holds anon, and the target /home may be a kept
+        # partition with someone's files, so it stays out.
         tar_in = ["tar", "--create", "--one-file-system", "--xattrs", "--exclude=./boot",
-                  "-C", "/", "."]
+                  "--exclude=./home/*", "-C", "/", "."]
         tar_out = ["tar", "--extract", "--xattrs", "--xattrs-include=*", "--preserve-permissions",
                    "-C", TARGET]
+        total = self.root_size()
         self.log.write("$ " + " ".join(tar_in) + " | " + " ".join(tar_out) + "\n")
+        self.log.flush()
         src = subprocess.Popen(tar_in, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        dst = subprocess.run(tar_out, stdin=src.stdout, capture_output=True, text=True)
-        src.stdout.close()
-        src.wait()
-        self.log.write(dst.stderr)
+        dst = subprocess.Popen(tar_out, stdin=subprocess.PIPE, stderr=self.log)
+        try:
+            # The bytes pass through here only so the bar can move during the copy.
+            copied = shown = 0
+            while chunk := src.stdout.read(COPY_CHUNK):
+                dst.stdin.write(chunk)
+                copied += len(chunk)
+                share = min(copied / total, 0.99) if total else 0
+                if share - shown >= 0.01:
+                    self.report(share)
+                    shown = share
+            dst.stdin.close()
+            dst.wait()
+        finally:
+            if src.poll() is None:
+                src.kill()
+            src.wait()
         if dst.returncode != 0:
             raise StepFailed("Не удалось скопировать систему, подробности в журнале.")
         self.call(["cp", "-r", "/boot/.", f"{TARGET}/boot/"])
+
+    def root_size(self) -> int:
+        """Bytes in the live root as du counts them; 0 when unknown."""
+        out = self.call(["du", "-sxb", "/"], may_fail=True).split()
+        return int(out[0]) if out and out[0].isdigit() else 0
 
     def do_bind(self, step: Step) -> None:
         for name, how in API_MOUNTS:
@@ -148,6 +172,8 @@ def run_steps(runner: Runner, steps: list[Step]) -> bool:
     done = 0
     for step in steps:
         emit(progress=round(done / total, 4), title=step.title)
+        runner.report = lambda share, step=step, base=done: emit(
+            progress=round((base + share * step.weight) / total, 4), title=step.title)
         try:
             runner.run(step)
         except (StepFailed, OSError, subprocess.SubprocessError) as err:

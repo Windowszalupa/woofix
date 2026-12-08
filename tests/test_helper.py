@@ -96,3 +96,66 @@ def test_log_is_private_from_the_start_and_never_follows_a_link(tmp_path):
     with helper.open_log(fresh):
         pass
     assert fresh.stat().st_mode & 0o077 == 0
+
+
+class Pipe:
+    """Stands in for the two tar processes of the copy step."""
+
+    def __init__(self, argv, data=b""):
+        self.argv, self.stdout, self.stdin = argv, io.BytesIO(data), io.BytesIO()
+        self.stdin.close = lambda: None
+        self.returncode = None
+
+    def wait(self):
+        self.returncode = 0
+        return 0
+
+    def poll(self):
+        return self.returncode
+
+    def kill(self):
+        pass
+
+
+def copy_with(monkeypatch, data, du="0\t/\n"):
+    procs = []
+
+    def popen(argv, **kw):
+        procs.append(Pipe(argv, data if "--create" in argv else b""))
+        return procs[-1]
+
+    monkeypatch.setattr(helper.subprocess, "Popen", popen)
+    runner = Runner(ctx(), io.StringIO())
+    calls, shares = [], []
+    runner.call = lambda argv, **kw: calls.append(argv) or (du if argv[0] == "du" else "")
+    runner.report = shares.append
+    runner.do_copy_rootfs(Step("copy"))
+    return procs, calls, shares
+
+
+def test_copy_skips_the_live_home(monkeypatch):
+    # The live /home/anon must not land in a kept /home partition.
+    procs, _, _ = copy_with(monkeypatch, b"x")
+    assert "--exclude=./home/*" in procs[0].argv
+
+
+def test_copy_reports_its_share_of_the_bytes(monkeypatch):
+    data = os.urandom(5 * 1024 * 1024)
+    procs, calls, shares = copy_with(monkeypatch, data, du=f"{len(data)}\t/\n")
+    assert procs[1].stdin.getvalue() == data
+    assert ["du", "-sxb", "/"] in calls
+    assert shares == sorted(shares) and 0.15 < shares[0] and shares[-1] <= 0.99
+
+
+def test_copy_without_a_size_still_copies(monkeypatch):
+    procs, _, shares = copy_with(monkeypatch, b"abc", du="")
+    assert procs[1].stdin.getvalue() == b"abc" and shares == []
+
+
+def test_steps_can_report_progress_inside(capsys):
+    class Halfway(Fake):
+        def run(self, step):
+            self.report(0.5)
+
+    run_steps(Halfway(), [Step("a", argv=["true"], weight=2), Step("b", argv=["true"], weight=2)])
+    assert [o["progress"] for o in lines(capsys) if "progress" in o] == [0.0, 0.25, 0.5, 0.75, 1.0]
