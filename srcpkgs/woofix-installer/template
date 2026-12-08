@@ -3,7 +3,6 @@ pkgname=woofix-installer
 version=0.1.0
 revision=1
 _commit=be46175e88e4c9f2fc9a5085e175e006f7a9e864
-wrksrc="${pkgname}-${_commit}"
 depends="python3 python3-pyside6 qt6-declarative polkit util-linux btrfs-progs
  dosfstools cryptsetup snapper grub woofix-artwork"
 short_desc="Woofix OS graphical installer"
