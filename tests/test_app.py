@@ -66,3 +66,9 @@ def test_refused_password_is_not_reported_as_a_crash():
 def test_qt_events_still_reach_qobject():
     # Starting an update makes a QProcess child; Qt reports that through QObject.event().
     assert Updater().event(QEvent(QEvent.Type.ChildAdded))
+
+
+def test_small_download_is_not_zero():
+    u = Updater()
+    u.checked(0, "libdeflate-1.27_1 update x86_64 r 1 90000\n")
+    assert u.download == "меньше 1 МБ"

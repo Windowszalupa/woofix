@@ -31,6 +31,8 @@ STEPS = [("sync", "Скачать список пакетов"), ("pre", "Сни
 
 
 def megabytes(n: int) -> str:
+    if 0 < n < 500_000:
+        return "меньше 1 МБ"
     return f"{n / 1000 ** 2:.0f} МБ"
 
 
