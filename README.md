@@ -13,7 +13,7 @@
 - Firefox без телеметрии, Flathub в Discover;
 - sshd не включён.
 
-Оформление и настройки Woofix приходят пакетами из [woofix-packages](https://github.com/Windowszalupa/woofix-packages). Удалённого репозитория с обновлениями этих пакетов и своего установщика пока нет. Ставь систему через `void-installer`, см. [docs/INSTALL.md](docs/INSTALL.md).
+Оформление и настройки Woofix приходят пакетами из [woofix-packages](https://github.com/Windowszalupa/woofix-packages). Удалённого репозитория с обновлениями этих пакетов пока нет. Систему ставит графический установщик [woofix-installer](https://github.com/Windowszalupa/woofix-installer), ярлык «Установить Woofix» лежит на рабочем столе. Альфа: пробуй на виртуальной машине или на диске, который не жалко. Текстовый `void-installer` остался запасным вариантом, см. [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Сборка
 
@@ -32,7 +32,7 @@ GitHub Actions гоняет проверки (`tests/check.sh`, shellcheck) на
 | Путь | Что это |
 |---|---|
 | `packages.txt`, `services.txt` | пакеты и сервисы runit в образе |
-| `rootfs/` | файлы только для live-режима: текст на консоли, без блокировки экрана и сна; установщик их удаляет |
+| `rootfs/` | файлы только для live-режима: текст на консоли, без блокировки экрана и сна, ярлык установщика; установщик их удаляет |
 | `postsetup.sh` | шаг перед сборкой initramfs: PipeWire, кэш шрифтов |
 | `sources.sh` | закреплённые коммиты void-mklive и woofix-packages |
 | `artwork/splash.png` | фон меню загрузки ISO |

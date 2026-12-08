@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Woofix
+Name[ru]=Установить Woofix
+Comment=Install Woofix OS on this computer
+Comment[ru]=Поставить Woofix OS на этот компьютер
+Exec=woofix-installer
+Icon=woofix-logo
+Terminal=false
+Categories=System;
