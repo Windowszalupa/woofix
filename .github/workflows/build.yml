@@ -24,7 +24,7 @@ jobs:
         run: |
           xbps-install -Syu xbps
           xbps-install -yu
-          xbps-install -y curl nftables python3 shellcheck
+          xbps-install -y curl git sudo shellcheck
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -41,9 +41,22 @@ jobs:
           git -C /tmp/mklive checkout -q "$MKLIVE_REV"
           git -C /tmp/mklive apply --check "$PWD/patches/mklive-woofix.patch"
 
+      # xbps-src refuses root, so the packages are built by a plain user,
+      # the way void-packages CI does it.
+      - name: Build woofix-packages
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          . ./sources.sh
+          useradd -G xbuilder -m builder
+          git clone -q https://github.com/Windowszalupa/woofix-packages /tmp/wp
+          git -C /tmp/wp checkout -q "$WOOFIX_PACKAGES_REV"
+          chown -R builder:builder /tmp/wp
+          sudo -u builder /tmp/wp/build.sh /tmp/wp/out
+
       - name: Build ISO
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: ./build.sh out
+        run: WOOFIX_REPO=/tmp/wp/out ./build.sh out
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')

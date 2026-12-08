@@ -13,5 +13,4 @@ ln -sf /usr/share/examples/pipewire/20-pipewire-pulse.conf "$root/etc/pipewire/p
 ln -sf /usr/share/alsa/alsa.conf.d/50-pipewire.conf "$root/etc/alsa/conf.d/"
 ln -sf /usr/share/alsa/alsa.conf.d/99-pipewire-default.conf "$root/etc/alsa/conf.d/"
 
-# Fonts added from build.sh.
 chroot "$root" fc-cache -f

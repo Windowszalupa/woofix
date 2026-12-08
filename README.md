@@ -8,22 +8,22 @@
 - заставка загрузки Plymouth и экран входа SDDM в цветах Woofix;
 - русский язык, раскладки us/ru с переключением Alt+Shift;
 - файрвол nftables: входящие закрыты;
-- дополнительные настройки ядра поверх настроек Void (`rootfs/etc/sysctl.d/30-woofix.conf`);
+- дополнительные настройки ядра поверх настроек Void;
 - zram и earlyoom, чтобы компьютер не зависал при нехватке памяти;
 - Firefox без телеметрии, Flathub в Discover;
 - sshd не включён.
 
-Своего репозитория пакетов и своего установщика пока нет. Ставь систему через `void-installer`, см. [docs/INSTALL.md](docs/INSTALL.md).
+Оформление и настройки Woofix приходят пакетами из [woofix-packages](https://github.com/Windowszalupa/woofix-packages). Удалённого репозитория с обновлениями этих пакетов и своего установщика пока нет. Ставь систему через `void-installer`, см. [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Сборка
 
-Нужен Void Linux и root, как для официальных образов Void:
+Нужен Void Linux. Сначала обычным пользователем собери пакеты woofix-packages на коммите `WOOFIX_PACKAGES_REV` из `sources.sh`, потом от root собери образ, как официальные образы Void:
 
 ```
-./build.sh out
+WOOFIX_REPO=/путь/к/woofix-packages/out ./build.sh out
 ```
 
-Скрипт берёт [void-mklive](https://github.com/void-linux/void-mklive) на закреплённом коммите, шрифты из google/fonts с проверкой хеша (`sources.sh`) и кладёт поверх системы файлы из `rootfs/`. На выходе ISO и файл `.sha256`.
+Скрипт берёт [void-mklive](https://github.com/void-linux/void-mklive) на закреплённом коммите, ставит пакеты из `packages.txt` (woofix-* из `WOOFIX_REPO`) и кладёт поверх системы файлы live-режима из `rootfs/`. На выходе ISO и файл `.sha256`.
 
 GitHub Actions гоняет проверки (`tests/check.sh`, shellcheck) на каждый push. ISO собирается по кнопке «Run workflow» или для тега версии.
 
@@ -32,9 +32,9 @@ GitHub Actions гоняет проверки (`tests/check.sh`, shellcheck) на
 | Путь | Что это |
 |---|---|
 | `packages.txt`, `services.txt` | пакеты и сервисы runit в образе |
-| `rootfs/` | наши файлы поверх системы: os-release, файрвол, sysctl, тема KDE, Plymouth, SDDM |
+| `rootfs/` | файлы только для live-режима: текст на консоли, без блокировки экрана и сна; установщик их удаляет |
 | `postsetup.sh` | шаг перед сборкой initramfs: PipeWire, кэш шрифтов |
-| `sources.sh` | закреплённые версии того, что скачивается при сборке |
+| `sources.sh` | закреплённые коммиты void-mklive и woofix-packages |
 | `artwork/splash.png` | фон меню загрузки ISO |
 | `patches/mklive-woofix.patch` | правки void-mklive: имя Woofix в установщике и в имени хоста live, удаление live-настроек при установке |
 | `tools/sign-iso.sh`, `docs/SIGNING.md` | подпись образа minisign и её проверка |
