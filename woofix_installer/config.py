@@ -13,6 +13,8 @@ from dataclasses import asdict, dataclass, field, fields
 DESKTOPS = ("kde", "niri", "xfce")
 DISK_MODES = ("erase", "free")
 LANGUAGES = ("ru", "en")
+# Console keymaps from kbd; the desktop layouts follow the same choice.
+KEYMAPS = ("ru", "us")
 
 # useradd(8) accepts more, but this is what void-installer allows and what
 # every program copes with.
@@ -25,6 +27,8 @@ USER_GROUPS = ("wheel", "audio", "video", "cdrom", "optical", "kvm", "users", "x
 RESERVED_LOGINS = {"root", "anon", "nobody", "daemon", "bin", "sys", "sddm", "polkitd", "dbus"}
 
 MIN_PASSWORD = 4
+# Passwords go to chpasswd and cryptsetup on stdin, one per line.
+CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 
 @dataclass
@@ -49,10 +53,21 @@ class InstallConfig:
 
     @classmethod
     def from_dict(cls, data: dict) -> "InstallConfig":
-        known = {f.name for f in fields(cls)}
-        unknown = set(data) - known
+        """Build from JSON that came from outside; wrong shapes raise ValueError."""
+        if not isinstance(data, dict):
+            raise ValueError("config must be a JSON object")
+        unknown = set(data) - {f.name for f in fields(cls)}
         if unknown:
             raise ValueError(f"unknown fields: {', '.join(sorted(unknown))}")
+        defaults = cls()
+        for name, value in data.items():
+            want = type(getattr(defaults, name))
+            if want is list:
+                ok = isinstance(value, list) and all(isinstance(v, str) for v in value)
+            else:
+                ok = type(value) is want
+            if not ok:
+                raise ValueError(f"wrong type for {name}")
         return cls(**data)
 
 
@@ -67,6 +82,8 @@ def validate(cfg: InstallConfig, timezones: set[str] | None = None,
 
     if cfg.language not in LANGUAGES:
         errors["language"] = "Неизвестный язык."
+    if cfg.keymap not in KEYMAPS:
+        errors["keymap"] = "Неизвестная раскладка."
     if cfg.desktop not in DESKTOPS:
         errors["desktop"] = "Неизвестный рабочий стол."
     if timezones is not None and cfg.timezone not in timezones:
@@ -84,6 +101,8 @@ def validate(cfg: InstallConfig, timezones: set[str] | None = None,
         errors["disk"] = "Этого диска нет или на него ставить нельзя."
     if cfg.encrypt and len(cfg.disk_password) < 8:
         errors["disk_password"] = "Пароль диска: не короче 8 символов."
+    elif cfg.encrypt and CONTROL_RE.search(cfg.disk_password):
+        errors["disk_password"] = "В пароле диска не может быть переноса строки и табуляции."
 
     if not LOGIN_RE.fullmatch(cfg.login):
         errors["login"] = ("Имя входа: латинские строчные буквы, цифры, «-» и «_», "
@@ -92,7 +111,9 @@ def validate(cfg: InstallConfig, timezones: set[str] | None = None,
         errors["login"] = "Это имя занято системой, выбери другое."
     if len(cfg.password) < MIN_PASSWORD:
         errors["password"] = f"Пароль: не короче {MIN_PASSWORD} символов."
-    if ":" in cfg.fullname or "\n" in cfg.fullname:
+    elif CONTROL_RE.search(cfg.password):
+        errors["password"] = "В пароле не может быть переноса строки и табуляции."
+    if ":" in cfg.fullname or CONTROL_RE.search(cfg.fullname):
         errors["fullname"] = "В имени не может быть «:» и переноса строки."
     if not HOSTNAME_RE.fullmatch(cfg.hostname):
         errors["hostname"] = ("Имя компьютера: латинские строчные буквы, цифры и «-», "

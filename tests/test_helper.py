@@ -1,5 +1,8 @@
 import io
 import json
+import os
+
+import pytest
 
 from woofix_installer import helper
 from woofix_installer.config import InstallConfig
@@ -74,3 +77,22 @@ def test_unknown_fields_in_stdin_are_refused(monkeypatch, capsys):
     monkeypatch.setattr(helper.os, "geteuid", lambda: 0, raising=False)
     assert helper.main([]) == 1
     assert "unknown fields" in lines(capsys)[-1]["error"]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="O_NOFOLLOW and file modes are POSIX")
+def test_log_is_private_from_the_start_and_never_follows_a_link(tmp_path):
+    target = tmp_path / "elsewhere"
+    target.write_text("keep")
+    link = tmp_path / "woofix-installer.log"
+    link.symlink_to(target)
+    try:
+        helper.open_log(link)
+    except OSError:
+        pass
+    else:
+        raise AssertionError("open_log followed a symlink")
+    assert target.read_text() == "keep"
+    fresh = tmp_path / "new.log"
+    with helper.open_log(fresh):
+        pass
+    assert fresh.stat().st_mode & 0o077 == 0

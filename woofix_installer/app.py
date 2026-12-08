@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from dataclasses import fields
 from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QProcess, QUrl, Signal, Slot
@@ -22,6 +23,7 @@ from .config import InstallConfig, validate
 from .sets import SETS
 
 QML_DIR = Path(__file__).resolve().parent.parent / "qml"
+FIELDS = {f.name for f in fields(InstallConfig)}
 HELPER = "/usr/libexec/woofix-installer/helper"
 LAYOUTS = [
     {"id": "ru", "title": "Русская и английская", "hint": "переключение Alt+Shift"},
@@ -31,6 +33,7 @@ LAYOUTS = [
 MIN_RAM = int(3.5 * 1024 ** 3)
 MIN_DISK = 22 * 1024 ** 3
 
+DEMO_ZONES = ["Asia/Almaty", "Europe/Berlin", "Europe/Kyiv", "Europe/Minsk", "Europe/Moscow"]
 DEMO_DISKS = [
     {"path": "/dev/nvme0n1", "size": 512 * 1024 ** 3, "model": "Samsung SSD 980",
      "sector": 512, "ssd": True, "table": "gpt",
@@ -51,15 +54,6 @@ def free_space(dev: dict) -> int:
     return max(dev["size"] - used, 0)
 
 
-def timezones(root: Path = Path("/usr/share/zoneinfo")) -> list[str]:
-    tab = root / "zone1970.tab"
-    if not tab.exists():
-        return ["Europe/Moscow", "Europe/Kyiv", "Europe/Minsk", "Asia/Almaty", "Europe/Berlin"]
-    zones = {line.split("\t")[2] for line in tab.read_text().splitlines()
-             if line and not line.startswith("#")}
-    return sorted(zones)
-
-
 class Installer(QObject):
     changed = Signal()
     progress = Signal(float, str)
@@ -72,12 +66,13 @@ class Installer(QObject):
         self._proc: QProcess | None = None
         self._buf = b""
         self._over = False
-        self._zones = timezones()
         if demo:
+            self._zones = DEMO_ZONES
             self._disks = DEMO_DISKS
             self._facts = {"ram": 16 * 1024 ** 3, "uefi": 64, "secure_boot": True,
                            "battery": False, "online": True}
         else:
+            self._zones = probe.timezones()
             data = probe.run_lsblk()
             raw = {d["path"]: d for d in data["blockdevices"]}
             self._disks = [dict(d, free=free_space(raw[d["path"]]))
@@ -138,6 +133,8 @@ class Installer(QObject):
 
     @Slot(str, "QVariant")
     def set(self, key: str, value) -> None:
+        if key not in FIELDS:
+            raise KeyError(key)
         if key == "sets":
             value = [str(v) for v in value]
         setattr(self._cfg, key, value)

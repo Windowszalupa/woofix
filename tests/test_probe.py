@@ -3,7 +3,7 @@ from pathlib import Path
 
 from woofix_installer.layout import ESP
 from woofix_installer.probe import (
-    candidate_disks, disk_from_sfdisk, mem_total, on_battery, secure_boot, uefi_bits,
+    candidate_disks, disk_from_sfdisk, mem_total, on_battery, secure_boot, timezones, uefi_bits,
 )
 
 DATA = Path(__file__).parent / "data"
@@ -97,3 +97,9 @@ def test_candidates_carry_the_logical_sector_size():
 
 def test_empty_4k_disk_keeps_its_sector_size():
     assert disk_from_sfdisk(None, size=10, path="/dev/sdb", sector=4096).sector == 4096
+
+
+def test_timezones_come_from_zone1970_tab(tmp_path):
+    (tmp_path / "zone1970.tab").write_text(
+        "# comment\nRU\t+5545+03735\tEurope/Moscow\tMSK+00\nDE,DK\t+5230+01322\tEurope/Berlin\n")
+    assert timezones(tmp_path) == ["Europe/Berlin", "Europe/Moscow"]

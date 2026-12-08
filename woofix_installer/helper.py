@@ -156,11 +156,16 @@ def run_steps(runner: Runner, steps: list[Step]) -> bool:
     return True
 
 
+def open_log(path: Path):
+    """Create the log as root-only from the first byte; refuse a planted symlink."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    os.fchmod(fd, 0o600)
+    return os.fdopen(fd, "w", encoding="utf-8")
+
+
 def build_ctx(cfg: InstallConfig) -> Ctx:
     disks = {d["path"]: d for d in probe.candidate_disks(probe.run_lsblk())}
-    zones = {str(p.relative_to("/usr/share/zoneinfo"))
-             for p in Path("/usr/share/zoneinfo").rglob("*") if p.is_file()}
-    errors = validate(cfg, timezones=zones, disks=set(disks), sets=set(BY_ID))
+    errors = validate(cfg, timezones=set(probe.timezones()), disks=set(disks), sets=set(BY_ID))
     if errors:
         raise ValueError("; ".join(errors.values()))
     info = disks[cfg.disk]
@@ -189,8 +194,7 @@ def main(argv: list[str] | None = None) -> int:
             emit(title=step.title, kind=step.kind, argv=step.argv)
         return 0
     os.makedirs(TARGET, exist_ok=True)
-    with LOG.open("w") as log:
-        os.chmod(LOG, 0o600)
+    with open_log(LOG) as log:
         return 0 if run_steps(Runner(ctx, log), steps) else 1
 
 

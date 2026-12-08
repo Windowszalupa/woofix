@@ -35,6 +35,9 @@ LIVE_FILES = (
     "/etc/xdg/kscreenlockerrc", "/etc/xdg/powerdevilrc",
     "/usr/bin/void-installer", "/usr/sbin/void-installer",
     "/etc/skel/Desktop/woofix-installer.desktop",
+    # dbus writes machine-id while the ISO is built, so every copy would share
+    # it; dbus-uuidgen(1) says two systems must never have the same one.
+    "/etc/machine-id", "/var/lib/dbus/machine-id",
 )
 LIVE_PACKAGES = ("dialog", "xtools-minimal", "xmirror", "woofix-installer")
 
@@ -151,6 +154,7 @@ def install_steps(ctx: Ctx) -> list[Step]:
     add(Step("Копирую систему", kind="copy_rootfs", weight=60))
     add(Step("Убираю файлы live-режима", kind="remove", paths=LIVE_FILES))
     add(Step("Готовлю систему к настройке", kind="bind"))
+    add(Step("Создаю свой номер системы", argv=chroot("dbus-uuidgen", "--ensure")))
     add(Step("Удаляю пользователя live-режима", argv=chroot("userdel", "-r", "anon"),
              may_fail=True))
     add(Step("Выключаю автовход live-режима", argv=[

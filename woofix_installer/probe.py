@@ -118,6 +118,13 @@ def on_battery(root: Path = Path("/")) -> bool:
     return battery and not mains_online
 
 
+def timezones(zoneinfo: Path = Path("/usr/share/zoneinfo")) -> list[str]:
+    """Zone names from tzdata's zone1970.tab, the list meant for choosing a zone."""
+    zones = {line.split("\t")[2] for line in (zoneinfo / "zone1970.tab").read_text().splitlines()
+             if line and not line.startswith("#")}
+    return sorted(zones)
+
+
 def online(host: str = "repo-default.voidlinux.org", port: int = 443, timeout: float = 3) -> bool:
     try:
         with socket.create_connection((host, port), timeout=timeout):

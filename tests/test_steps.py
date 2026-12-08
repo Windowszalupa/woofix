@@ -165,3 +165,12 @@ def test_russian_console_gets_a_cyrillic_font():
 def test_english_console_keeps_the_default_font():
     edits = rc_conf_edits(install_steps(ctx(language="en")))
     assert not any("FONT=" in e for e in edits)
+
+
+def test_every_install_gets_its_own_machine_id():
+    # dbus writes machine-id when the ISO is built, so every copy shares it.
+    steps = install_steps(ctx())
+    remove = next(s for s in steps if s.kind == "remove")
+    assert {"/etc/machine-id", "/var/lib/dbus/machine-id"} <= set(remove.paths)
+    gen = steps.index(find(steps, "chroot", TARGET, "dbus-uuidgen", "--ensure")[0])
+    assert steps.index(remove) < gen
