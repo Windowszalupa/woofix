@@ -28,7 +28,8 @@ LAYOUTS = [
     {"id": "ru", "title": "Русская и английская", "hint": "переключение Alt+Shift"},
     {"id": "us", "title": "Только английская", "hint": "us"},
 ]
-MIN_RAM = 4 * 1024 ** 3
+# MemTotal leaves out what firmware and kernel keep, so a 4 GB machine reports ~3.8 GiB.
+MIN_RAM = int(3.5 * 1024 ** 3)
 MIN_DISK = 22 * 1024 ** 3
 
 DEMO_DISKS = [
@@ -171,7 +172,8 @@ class Installer(QObject):
             ["Рабочий стол", {"kde": "KDE Plasma", "niri": "niri", "xfce": "XFCE"}[c.desktop]],
             ["Наборы", ", ".join(names[s] for s in c.sets) or "только основные программы"],
             ["Диск", f"{disk['title']}: {how}" + (", с шифрованием" if c.encrypt else "")],
-            ["Пользователь", f"{c.fullname or c.login} ({c.login}), компьютер {c.hostname}"
+            ["Пользователь", (f"{c.fullname} ({c.login})" if c.fullname else c.login)
+             + f", компьютер {c.hostname}"
              + (", автовход" if c.autologin else "")],
         ]
 
