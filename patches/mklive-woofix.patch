@@ -1,3 +1,14 @@
+Woofix changes to void-mklive, applied by build.sh on top of MKLIVE_REV.
+
+installer.sh:
+- Woofix OS in titles, welcome text and default user names; the Network
+  source is labelled as plain Void.
+- Delete the live-only /etc/xdg/kscreenlockerrc and powerdevilrc from the
+  installed system.
+- GRUB_DISTRIBUTOR="Woofix" and "quiet splash" in /etc/default/grub.
+
+dracut/vmklive/adduser.sh: live hostname woofix-live.
+
 diff --git a/dracut/vmklive/adduser.sh b/dracut/vmklive/adduser.sh
 index 68d94b2..fcbc9f2 100644
 --- a/dracut/vmklive/adduser.sh

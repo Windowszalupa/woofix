@@ -36,7 +36,7 @@ fetch() {
 
 git clone -q https://github.com/void-linux/void-mklive "$work/mklive"
 git -C "$work/mklive" checkout -q "$MKLIVE_REV"
-# Woofix names in the installer and the live hostname, live-only screen lock.
+# Woofix changes to void-installer and the live initramfs; see the patch header.
 git -C "$work/mklive" apply "$here/patches/mklive-woofix.patch"
 
 include="$work/include"

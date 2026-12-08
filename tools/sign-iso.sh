@@ -8,8 +8,8 @@
 set -euo pipefail
 
 key=$1 iso=$2
-here=$(cd "$(dirname "$0")/.." && pwd)
+repo=$(cd "$(dirname "$0")/.." && pwd)
 
 minisign -S -s "$key" -m "$iso" -x "$iso.minisig" \
 	-t "$(basename "$iso") sha256 $(sha256sum "$iso" | cut -d' ' -f1)"
-minisign -V -p "$here/woofix.pub" -m "$iso" -x "$iso.minisig"
+minisign -V -p "$repo/woofix.pub" -m "$iso" -x "$iso.minisig"
