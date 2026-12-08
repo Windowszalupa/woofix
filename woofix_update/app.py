@@ -113,9 +113,9 @@ class Updater(QObject):
         self._buf += bytes(self._proc.readAllStandardOutput())
         *lines, self._buf = self._buf.split(b"\n")
         for line in lines:
-            self.event(json.loads(line))
+            self.handle(json.loads(line))
 
-    def event(self, event: dict) -> None:
+    def handle(self, event: dict) -> None:
         if "step" in event and event["step"] in self._steps:
             step = self._steps[event["step"]]
             step["state"] = "now" if event["state"] == "start" else "done"

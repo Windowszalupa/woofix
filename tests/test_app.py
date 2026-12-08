@@ -1,5 +1,7 @@
 import json
 
+from PySide6.QtCore import QEvent
+
 from woofix_update.app import Updater
 
 DRY = ("xbps-0.60.5_1 update x86_64 r 1 1000000\n"
@@ -30,7 +32,7 @@ def test_failed_check_is_an_error():
 
 def feed(u, *events):
     for e in events:
-        u.event(json.loads(json.dumps(e)))
+        u.handle(json.loads(json.dumps(e)))
 
 
 def test_progress_follows_the_helper():
@@ -59,3 +61,8 @@ def test_refused_password_is_not_reported_as_a_crash():
     u._set("updating")  # as update() does, without starting pkexec
     u.ended(126)
     assert u.state == "list" and "права" in u.error
+
+
+def test_qt_events_still_reach_qobject():
+    # Starting an update makes a QProcess child; Qt reports that through QObject.event().
+    assert Updater().event(QEvent(QEvent.Type.ChildAdded))
