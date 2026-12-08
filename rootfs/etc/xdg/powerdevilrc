@@ -1,10 +1,24 @@
-# Live session only: void-installer deletes this file from the installed system.
-# Plasma would otherwise suspend the machine after idle, in the middle of an install.
+# Live session only: the installer deletes this file from the installed system.
+# Plasma would otherwise suspend the machine after idle, in the middle of an install,
+# or turn the screen off, which looks like the installer froze.
+# Keys: PowerDevilProfileSettings.kcfg in KDE/powerdevil.
 [AC][SuspendAndShutdown]
 AutoSuspendAction=0
+
+[AC][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
 
 [Battery][SuspendAndShutdown]
 AutoSuspendAction=0
 
+[Battery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
 [LowBattery][SuspendAndShutdown]
 AutoSuspendAction=0
+
+[LowBattery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
