@@ -141,12 +141,11 @@ def install_steps(ctx: Ctx) -> list[Step]:
     add = s.append
 
     # Disk
-    if not lay.script:
-        pass  # manual: the person made the partitions
-    elif not lay.append:
+    # Manual mode has no script: the person made the partitions.
+    if not lay.append:
         add(Step("Очищаю диск", argv=["wipefs", "--all", cfg.disk]))
         add(Step("Размечаю диск", argv=["sfdisk", "--wipe", "always", cfg.disk], input=lay.script))
-    else:
+    elif lay.script:
         add(Step("Добавляю разделы Woofix", argv=["sfdisk", "--append", cfg.disk],
                  input=lay.script))
     add(Step("Жду, пока система увидит разделы", argv=["udevadm", "settle"]))

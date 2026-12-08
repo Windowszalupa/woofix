@@ -13,32 +13,45 @@ ColumnLayout {
         {"key": "boot_part", "title": "Загрузка /boot"},
         {"key": "home_part", "title": "Домашние папки /home"},
     ]
-    property int rev: 0
+    // Backend.get() is not a binding, so keep a copy that follows Backend.changed.
+    property var picks: read()
     spacing: 10
 
+    Connections {
+        target: Backend
+        function onChanged() { root.picks = root.read() }
+    }
+    function read() {
+        return {"root_part": Backend.get("root_part"), "boot_part": Backend.get("boot_part"),
+                "home_part": Backend.get("home_part"), "keep_home": Backend.get("keep_home")}
+    }
     function roleOf(number) {
-        rev
         for (const r of roles.slice(1))
-            if (Backend.get(r.key) === number)
+            if (picks[r.key] === number)
                 return r.key
         return ""
     }
     function assign(number, key) {
         for (const r of roles.slice(1))
-            if (Backend.get(r.key) === number || r.key === key)
+            if (picks[r.key] === number || r.key === key)
                 Backend.set(r.key, r.key === key ? number : 0)
-        rev += 1
     }
     function note(key) {
         if (key === "home_part")
-            return Backend.get("keep_home") ? "файлы останутся" : "форматировать"
+            return picks.keep_home ? "файлы останутся" : "форматировать"
         return key === "root_part" ? "Btrfs, форматировать" : key === "boot_part" ? "форматировать" : ""
     }
 
     RowLayout {
         spacing: 10
-        WButton { text: "Открыть редактор разделов"; onClicked: Backend.openPartitionEditor() }
-        WButton { text: "Обновить список"; onClicked: { Backend.refreshPartitions(); root.rev += 1 } }
+        WButton {
+            text: "Открыть редактор разделов"
+            onClicked: Backend.openPartitionEditor()
+        }
+        WButton {
+            text: "Обновить список"
+            onClicked: Backend.refreshPartitions()
+        }
         Text {
             text: "KDE Partition Manager меняет диск сразу"
             color: Theme.muted
@@ -63,15 +76,37 @@ ColumnLayout {
             width: ListView.view.width - 12
             height: 40
             radius: Theme.radius
-            color: role ? "#234431" : Theme.panel
+            color: role ? Theme.picked : Theme.panel
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
                 spacing: 12
-                Text { Layout.preferredWidth: 96; text: row.modelData.title; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
-                Text { Layout.preferredWidth: 60; text: row.modelData.size; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
-                Text { Layout.fillWidth: true; text: row.modelData.what; textFormat: Text.PlainText; color: Theme.muted; font.family: Theme.font; font.pixelSize: 13; elide: Text.ElideRight }
+                Text {
+                    Layout.preferredWidth: 96
+                    text: row.modelData.title
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    Layout.preferredWidth: 60
+                    text: row.modelData.size
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                }
+                Text {
+                    Layout.fillWidth: true
+                    // Labels come from whatever disk is plugged in: never rich text.
+                    text: row.modelData.what
+                    textFormat: Text.PlainText
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
+                }
                 WCombo {
                     Layout.preferredWidth: 200
                     model: root.roles
@@ -84,7 +119,7 @@ ColumnLayout {
                 Text {
                     Layout.preferredWidth: 130
                     text: root.note(row.role)
-                    color: row.role === "home_part" && Backend.get("keep_home") ? Theme.accent : Theme.warn
+                    color: row.role === "home_part" && root.picks.keep_home ? Theme.accent : Theme.warn
                     font.family: Theme.font
                     font.pixelSize: Theme.small
                 }
@@ -102,11 +137,11 @@ ColumnLayout {
     ChoiceCard {
         Layout.maximumWidth: 720
         Layout.fillWidth: true
-        visible: { root.rev; return Backend.get("home_part") !== 0 }
+        visible: root.picks.home_part !== 0
         multi: true
         text: "Отформатировать /home (иначе подключим его как есть, с файлами)"
-        checked: !Backend.get("keep_home")
-        onToggled: { Backend.set("keep_home", !checked); root.rev += 1 }
+        checked: !root.picks.keep_home
+        onToggled: Backend.set("keep_home", !checked)
     }
     Repeater {
         model: ["root_part", "boot_part", "home_part"].filter(k => root.errors[k] !== undefined)

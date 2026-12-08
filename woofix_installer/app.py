@@ -189,8 +189,7 @@ class Installer(QObject):
                 what += ", раздел EFI"
             if p["label"]:
                 what += f", «{p['label']}»"
-            size = p["size"]
-            size = gib(size) if size >= GiB else f"{size / 1024 ** 2:.0f} МБ"
+            size = gib(p["size"]) if p["size"] >= GiB else f"{p['size'] / 1024 ** 2:.0f} МБ"
             out.append({"number": p["number"], "path": p["path"],
                         "title": p["path"].rsplit("/", 1)[1], "size": size,
                         "fstype": p["fstype"], "esp": p["esp"], "what": what})

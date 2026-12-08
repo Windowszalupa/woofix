@@ -13,6 +13,7 @@ QtObject {
     readonly property color warn: "#FDE68A"
     readonly property color error: "#F87171"
     readonly property color line: "#2F6041"
+    readonly property color picked: "#234431"
 
     readonly property string font: "Onest"
     readonly property int small: 12

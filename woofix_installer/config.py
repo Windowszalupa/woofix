@@ -29,7 +29,7 @@ RESERVED_LOGINS = {"root", "anon", "nobody", "daemon", "bin", "sys", "sddm", "po
 MIN_PASSWORD = 4
 MIN_BOOT = 512 * 1024 ** 2
 MIN_ROOT = 20 * 1024 ** 3
-# A kept /home is mounted as it is, so it needs a filesystem Linux owners work on.
+# A kept /home is mounted as it is, so its filesystem must keep Unix owners and modes.
 HOME_FS = ("ext4", "btrfs", "xfs")
 # Passwords go to chpasswd and cryptsetup on stdin, one per line.
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
