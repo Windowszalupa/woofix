@@ -223,3 +223,16 @@ def test_fstab_mounts_home_without_suid_and_devices():
     assert "UUID=H /home ext4 defaults,nosuid,nodev 0 2" in text
     assert "subvol=@home" not in text
     assert "subvol=@home" in fstab_text("R", "B", ssd=True)
+
+
+def test_snapper_keeps_ten_update_and_five_daily_snapshots():
+    # PLAN.md «Диск»: 10 update snapshots, 5 daily ones; nothing hourly, monthly or yearly.
+    steps = install_steps(ctx())
+    sets = find(steps, "chroot", TARGET, "snapper", "--no-dbus", "-c", "root", "set-config")
+    assert len(sets) == 1
+    assert set(sets[0].argv[7:]) == {
+        "NUMBER_LIMIT=10", "NUMBER_LIMIT_IMPORTANT=10", "TIMELINE_CREATE=yes",
+        "TIMELINE_LIMIT_HOURLY=0", "TIMELINE_LIMIT_DAILY=5", "TIMELINE_LIMIT_WEEKLY=0",
+        "TIMELINE_LIMIT_MONTHLY=0", "TIMELINE_LIMIT_QUARTERLY=0", "TIMELINE_LIMIT_YEARLY=0"}
+    create = find(steps, "chroot", TARGET, "snapper", "--no-dbus", "-c", "root", "create-config")[0]
+    assert steps.index(create) < steps.index(sets[0])

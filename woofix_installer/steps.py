@@ -25,6 +25,13 @@ TARGET = "/mnt/woofix"
 MAPPER = "woofix"
 SUBVOLUMES = {"@": "", "@home": "home", "@snapshots": ".snapshots", "@log": "var/log",
               "@cache": "var/cache"}
+# PLAN.md «Диск»: 10 snapshots around updates and 5 daily ones. The timeline
+# runs from snapper's /etc/cron.hourly script, so cronie must be running.
+SNAPPER_LIMITS = (
+    "NUMBER_LIMIT=10", "NUMBER_LIMIT_IMPORTANT=10", "TIMELINE_CREATE=yes",
+    "TIMELINE_LIMIT_HOURLY=0", "TIMELINE_LIMIT_DAILY=5", "TIMELINE_LIMIT_WEEKLY=0",
+    "TIMELINE_LIMIT_MONTHLY=0", "TIMELINE_LIMIT_QUARTERLY=0", "TIMELINE_LIMIT_YEARLY=0",
+)
 LOCALES = {"ru": "ru_RU.UTF-8", "en": "en_US.UTF-8"}
 SESSIONS = {"kde": "plasma.desktop"}
 
@@ -238,6 +245,8 @@ def install_steps(ctx: Ctx) -> list[Step]:
     add(Step("Настраиваю снимки", argv=["rmdir", snaps]))
     add(Step("Настраиваю снимки", argv=chroot("snapper", "--no-dbus", "-c", "root",
                                              "create-config", "/")))
+    add(Step("Настраиваю снимки", argv=chroot("snapper", "--no-dbus", "-c", "root", "set-config",
+                                             *SNAPPER_LIMITS)))
     add(Step("Настраиваю снимки", argv=chroot("btrfs", "subvolume", "delete", "/.snapshots")))
     add(Step("Настраиваю снимки", argv=["mkdir", snaps]))
     add(Step("Настраиваю снимки",
