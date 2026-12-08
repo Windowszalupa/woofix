@@ -4,4 +4,4 @@
 MKLIVE_REV=92e580a90a5e806649f95b772650f03a598c9f35
 
 # woofix-packages commit: woofix-base, woofix-artwork, woofix-kde, woofix-installer.
-WOOFIX_PACKAGES_REV=963dd3a3003fd15a7c6ff752f74c50bc0b4f9144
+WOOFIX_PACKAGES_REV=0e3a82feb6e49b6d5df6c911742c7dec28dc4638

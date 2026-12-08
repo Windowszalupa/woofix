@@ -17,6 +17,8 @@ woofix-kde
 # Woofix installer. snapper and btrfs-progs are listed on their own so the
 # installer's `xbps-remove -R woofix-installer` keeps them in the new system.
 woofix-installer snapper btrfs-progs
+# Partition editor for the installer's "Разметить самому".
+partitionmanager
 
 # Fonts (Onest and JetBrains Mono come with woofix-artwork)
 dejavu-fonts-ttf terminus-font font-misc-misc noto-fonts-ttf noto-fonts-emoji
