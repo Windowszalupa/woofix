@@ -17,6 +17,8 @@ woofix-kde
 # Woofix installer. snapper and btrfs-progs are listed on their own so the
 # installer's `xbps-remove -R woofix-installer` keeps them in the new system.
 woofix-installer snapper btrfs-progs
+# cron runs snapper's hourly script: daily snapshots and cleanup.
+cronie
 # Partition editor for the installer's "Разметить самому".
 partitionmanager
 

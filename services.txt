@@ -6,3 +6,4 @@ chronyd
 nftables
 zramen
 earlyoom
+cronie
