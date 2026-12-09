@@ -1,7 +1,7 @@
 # Template file for 'woofix-base'
 pkgname=woofix-base
 version=0.1.0
-revision=3
+revision=4
 create_wrksrc=yes
 depends="nftables zramen earlyoom chrony"
 short_desc="Woofix OS base settings: os-release, firewall, sysctl"
@@ -18,6 +18,11 @@ do_install() {
 	# the preserve line keeps base-files updates from putting Void's back.
 	vinstall ${FILESDIR}/os-release 644 usr/share/woofix
 	vinstall ${FILESDIR}/xbps-preserve.conf 644 usr/share/xbps.d 10-woofix.conf
+	# Updates for woofix-* come from the signed woofix-repo. The key is the one
+	# xbps would import, saved under its fingerprint (ssh-keygen -l -E md5).
+	vinstall ${FILESDIR}/woofix-repo.conf 644 usr/share/xbps.d 20-woofix-repo.conf
+	vinstall ${FILESDIR}/woofix-repo-key.plist 644 var/db/xbps/keys \
+		80:82:e2:9c:c4:69:6a:c4:f3:52:48:9e:bb:82:7e:71.plist
 
 	vinstall ${FILESDIR}/nftables.conf 644 etc
 	vinstall ${FILESDIR}/30-woofix.conf 644 usr/lib/sysctl.d

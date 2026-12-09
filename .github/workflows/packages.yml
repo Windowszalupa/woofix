@@ -48,6 +48,19 @@ jobs:
           chown -R builder:builder ..
           sudo -Eu builder ./build.sh out
 
+      # A root with only our key file must sync woofix-repo without the import
+      # question; with stdin closed, a wrong key or file name means "no".
+      - name: woofix-base key is trusted by xbps
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=$(mktemp -d)
+          key=$(sed -n 's|^\t*\([0-9a-f:]*\.plist\)$|\1|p' srcpkgs/woofix-base/template)
+          url=$(sed -n 's/^repository=//p' srcpkgs/woofix-base/files/woofix-repo.conf)
+          install -Dm644 srcpkgs/woofix-base/files/woofix-repo-key.plist "$root/var/db/xbps/keys/$key"
+          XBPS_ARCH=x86_64 xbps-install -r "$root" -R "$url" -S </dev/null
+          XBPS_ARCH=x86_64 xbps-query -r "$root" -R --repository="$url" woofix-base
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: woofix-packages
