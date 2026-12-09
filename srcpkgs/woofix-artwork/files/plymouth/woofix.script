@@ -46,8 +46,11 @@ entry.y = dots_y + 48;
 entry.sprite.SetPosition(entry.x, entry.y, 10);
 entry.sprite.SetOpacity(0);
 
-label.sprite = Sprite();
-label.sprite.SetPosition(entry.x, entry.y - 28, 10);
+# Drawn in advance (Onest, #E6EEDF): plymouth 22.02 does not put label.so and
+# fonts into the initramfs, so Image.Text draws nothing at the LUKS prompt.
+label.sprite = Sprite(Image("label.png"));
+label.sprite.SetPosition(entry.x, entry.y - 24, 10);
+label.sprite.SetOpacity(0);
 
 bullet_image = Image("bullet.png");
 
@@ -55,26 +58,27 @@ fun display_normal_callback ()
   {
     entry.sprite.SetOpacity(0);
     label.sprite.SetOpacity(0);
-    for (i = 0; bullet[i]; i++)
-      bullet[i].SetOpacity(0);
+    for (i = 0; global.bullet[i]; i++)
+      global.bullet[i].SetOpacity(0);
   }
 
 fun display_password_callback (prompt, bullets)
   {
     entry.sprite.SetOpacity(1);
-    label.sprite.SetImage(Image.Text("Пароль диска", 0.902, 0.933, 0.875));
     label.sprite.SetOpacity(1);
-    for (i = 0; bullet[i] || i < bullets; i++)
+    # A name first set inside a function is local and its sprites vanish on
+    # return (script-execute.c), so the bullets live in global.bullet.
+    for (i = 0; global.bullet[i] || i < bullets; i++)
       {
-        if (!bullet[i])
+        if (!global.bullet[i])
           {
-            bullet[i] = Sprite(bullet_image);
-            bullet[i].SetPosition(entry.x + 16 + i * 14, entry.y + entry.image.GetHeight() / 2 - bullet_image.GetHeight() / 2, 11);
+            global.bullet[i] = Sprite(bullet_image);
+            global.bullet[i].SetPosition(entry.x + 16 + i * 14, entry.y + entry.image.GetHeight() / 2 - bullet_image.GetHeight() / 2, 11);
           }
         if (i < bullets)
-          bullet[i].SetOpacity(1);
+          global.bullet[i].SetOpacity(1);
         else
-          bullet[i].SetOpacity(0);
+          global.bullet[i].SetOpacity(0);
       }
   }
 
