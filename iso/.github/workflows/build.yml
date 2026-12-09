@@ -1,0 +1,66 @@
+name: Build ISO
+
+# Checks run on every push and pull request. The ISO itself (about an hour)
+# is built by hand from the Actions tab or for a version tag.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    # Same container and options Void uses for its own ISOs (void-mklive CI).
+    container:
+      image: ghcr.io/void-linux/void-mklive:20250116R1
+      options: --privileged
+      volumes:
+        - /dev:/dev
+    steps:
+      - name: Prepare container
+        run: |
+          xbps-install -Syu xbps
+          xbps-install -yu
+          xbps-install -y curl git sudo shellcheck
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checks
+        run: |
+          shellcheck -x build.sh postsetup.sh tests/check.sh tools/sign-iso.sh
+          tests/check.sh
+
+      - name: Patch applies to pinned void-mklive
+        shell: bash
+        run: |
+          . ./sources.sh
+          git clone -q https://github.com/void-linux/void-mklive /tmp/mklive
+          git -C /tmp/mklive checkout -q "$MKLIVE_REV"
+          git -C /tmp/mklive apply --check "$PWD/patches/mklive-woofix.patch"
+
+      # xbps-src refuses root, so the packages are built by a plain user,
+      # the way void-packages CI does it.
+      - name: Build woofix-packages
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          . ./sources.sh
+          useradd -G xbuilder -m builder
+          git clone -q https://github.com/Windowszalupa/woofix-packages /tmp/wp
+          git -C /tmp/wp checkout -q "$WOOFIX_PACKAGES_REV"
+          chown -R builder:builder /tmp/wp
+          sudo -u builder /tmp/wp/build.sh /tmp/wp/out
+
+      - name: Build ISO
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        run: WOOFIX_REPO=/tmp/wp/out ./build.sh out
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        with:
+          name: woofix-iso
+          path: out/*
+          if-no-files-found: error

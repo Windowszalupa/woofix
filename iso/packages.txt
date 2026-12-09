@@ -1,0 +1,38 @@
+# Packages in the Woofix KDE live ISO. Names checked against void-packages,
+# woofix-* against woofix-packages.
+
+# Live system tools (same as the official Void ISO)
+dialog cryptsetup lvm2 mdadm xtools-minimal xmirror chrony tmux
+grub-i386-efi grub-x86_64-efi
+espeakup void-live-audio brltty orca
+
+# Graphics
+xorg-minimal xorg-input-drivers xorg-video-drivers xf86-video-intel setxkbmap xauth
+mesa-dri vulkan-loader mesa-vulkan-radeon mesa-vulkan-intel mesa-vaapi intel-media-driver
+
+# Woofix KDE from woofix-packages: KDE Plasma, apps, Woofix look,
+# firewall, sysctl, zram, earlyoom, Plymouth splash
+woofix-kde
+
+# Woofix installer. snapper and btrfs-progs are listed on their own so the
+# installer's `xbps-remove -R woofix-installer` keeps them in the new system.
+woofix-installer snapper btrfs-progs
+# cron runs snapper's hourly script: daily snapshots and cleanup.
+cronie
+# System update between two snapshots (PLAN.md «Диск»).
+woofix-update
+# Partition editor for the installer's "Разметить самому".
+partitionmanager
+
+# Fonts (Onest and JetBrains Mono come with woofix-artwork)
+dejavu-fonts-ttf terminus-font font-misc-misc noto-fonts-ttf noto-fonts-emoji
+
+# Network and sound
+NetworkManager
+pipewire wireplumber alsa-pipewire
+
+# Apps
+firefox firefox-i18n-ru fastfetch hunspell-ru_RU
+
+# Disks
+ntfs-3g exfatprogs dosfstools

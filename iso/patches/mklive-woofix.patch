@@ -1,0 +1,213 @@
+Woofix changes to void-mklive, applied by build.sh on top of MKLIVE_REV.
+
+installer.sh:
+- Woofix OS in titles, welcome text and default user names; the Network
+  source is labelled as plain Void.
+- Delete the live-only /etc/xdg/kscreenlockerrc and powerdevilrc from the
+  installed system.
+- GRUB_DISTRIBUTOR="Woofix" and "quiet splash" in /etc/default/grub.
+
+dracut/vmklive/adduser.sh: live hostname woofix-live; a fresh machine-id on
+every boot instead of the one dbus wrote when the image was built.
+
+mklive.sh, isolinux/isolinux.cfg.in: ISO volume label WOOFIX_LIVE.
+
+diff --git a/dracut/vmklive/adduser.sh b/dracut/vmklive/adduser.sh
+index 68d94b2..aca577f 100644
+--- a/dracut/vmklive/adduser.sh
++++ b/dracut/vmklive/adduser.sh
+@@ -6,7 +6,11 @@ if ! type getarg >/dev/null 2>&1 && ! type getargbool >/dev/null 2>&1; then
+     . /lib/dracut-lib.sh
+ fi
+ 
+-echo void-live > ${NEWROOT}/etc/hostname
++echo woofix-live > ${NEWROOT}/etc/hostname
++
++# dbus wrote machine-id when the image was built; give every boot its own.
++rm -f ${NEWROOT}/etc/machine-id ${NEWROOT}/var/lib/dbus/machine-id
++chroot ${NEWROOT} dbus-uuidgen --ensure
+ 
+ USERNAME=$(getarg live.user)
+ USERSHELL=$(getarg live.shell)
+diff --git a/installer.sh b/installer.sh
+index 8a1ca4f..d476c4c 100644
+--- a/installer.sh
++++ b/installer.sh
+@@ -97,7 +97,7 @@ WIDGET_SIZE="10 70"
+ DIALOG() {
+     rm -f $ANSWER
+     dialog --colors --keep-tite --no-shadow --no-mouse \
+-        --backtitle "${BOLD}${WHITE}Void Linux installation -- https://www.voidlinux.org (@@MKLIVE_VERSION@@)${RESET}" \
++        --backtitle "${BOLD}${WHITE}Woofix OS installation -- based on Void Linux (@@MKLIVE_VERSION@@)${RESET}" \
+         --cancel-label "Back" --aspect 20 "$@" 2>$ANSWER
+     return $?
+ }
+@@ -105,7 +105,7 @@ DIALOG() {
+ INFOBOX() {
+     # Note: dialog --infobox and --keep-tite don't work together
+     dialog --colors --no-shadow --no-mouse \
+-        --backtitle "${BOLD}${WHITE}Void Linux installation -- https://www.voidlinux.org (@@MKLIVE_VERSION@@)${RESET}" \
++        --backtitle "${BOLD}${WHITE}Woofix OS installation -- based on Void Linux (@@MKLIVE_VERSION@@)${RESET}" \
+         --title "${TITLE}" --aspect 20 --infobox "$@"
+ }
+ 
+@@ -686,7 +686,7 @@ menu_useraccount() {
+ 
+     while true; do
+         _preset=$(get_option USERLOGIN)
+-        [ -z "$_preset" ] && _preset="void"
++        [ -z "$_preset" ] && _preset="user"
+         DIALOG --inputbox "Enter a primary login name:" ${INPUTSIZE} "$_preset"
+         if [ $? -eq 0 ]; then
+             _userlogin="$(cat $ANSWER)"
+@@ -707,7 +707,7 @@ menu_useraccount() {
+ 
+     while true; do
+         _preset=$(get_option USERNAME)
+-        [ -z "$_preset" ] && _preset="Void User"
++        [ -z "$_preset" ] && _preset="Woofix User"
+         DIALOG --inputbox "Enter a display name for login '$(get_option USERLOGIN)' :" \
+             ${INPUTSIZE} "$_preset"
+         if [ $? -eq 0 ]; then
+@@ -1375,6 +1375,8 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+         rm -f $TARGETDIR/usr/sbin/void-installer
+         # Remove modified sddm.conf to let sddm use the defaults.
+         rm -f $TARGETDIR/etc/sddm.conf
++        # Woofix: no screen lock and no idle suspend only in the live session.
++        rm -f $TARGETDIR/etc/xdg/kscreenlockerrc $TARGETDIR/etc/xdg/powerdevilrc
+         # Remove live user.
+         echo "Removing $USERNAME live user from targetdir ..." >$LOG
+         chroot $TARGETDIR userdel -r $USERNAME >$LOG 2>&1
+@@ -1481,6 +1483,11 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+             -e 's|#\(GRUB_TERMINAL_OUTPUT\).*|\1=console|'
+     fi
+ 
++    # Woofix: name in the GRUB menu and the Plymouth splash at boot.
++    sed -i $TARGETDIR/etc/default/grub \
++        -e 's|^GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR="Woofix"|' \
++        -e 's|^\(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*\)"|\1 quiet splash"|'
++
+     # install bootloader.
+     set_bootloader
+ 
+@@ -1493,7 +1500,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+     umount_filesystems
+ 
+     # installed successfully.
+-    DIALOG --yesno "${BOLD}Void Linux has been installed successfully!${RESET}\n
++    DIALOG --yesno "${BOLD}Woofix OS has been installed successfully!${RESET}\n
+ Do you want to reboot the system?" ${YESNOSIZE}
+     if [ $? -eq 0 ]; then
+         shutdown -r now
+@@ -1508,7 +1515,7 @@ menu_source() {
+     DIALOG --title " Select installation source " \
+         --menu "$MENULABEL" 8 70 0 \
+         "Local" "Packages from ISO image" \
+-        "Network" "Base system only, downloaded from official repository"
++        "Network" "Plain Void Linux base system, no Woofix desktop"
+     case "$(cat $ANSWER)" in
+         "Local") src="local";;
+         "Network") src="net";
+@@ -1537,7 +1544,7 @@ menu() {
+         AFTER_HOSTNAME="Timezone"
+         DIALOG --default-item $DEFITEM \
+             --extra-button --extra-label "Settings" \
+-            --title " Void Linux installation menu " \
++            --title " Woofix OS installation menu " \
+             --menu "$MENULABEL" 10 70 0 \
+             "Keyboard" "Set system keyboard" \
+             "Network" "Set up the network" \
+@@ -1556,7 +1563,7 @@ menu() {
+         AFTER_HOSTNAME="Locale"
+         DIALOG --default-item $DEFITEM \
+             --extra-button --extra-label "Settings" \
+-            --title " Void Linux installation menu " \
++            --title " Woofix OS installation menu " \
+             --menu "$MENULABEL" 10 70 0 \
+             "Keyboard" "Set system keyboard" \
+             "Network" "Set up the network" \
+@@ -1617,13 +1624,12 @@ fi
+ #
+ # main()
+ #
+-DIALOG --title "${BOLD}${RED} Enter the void ... ${RESET}" --msgbox "\n
+-Welcome to the Void Linux installation. A simple and minimal \
+-Linux distribution made from scratch and built from the source package tree \
+-available for XBPS, a new alternative binary package system.\n\n
+-The installation should be pretty straightforward. If you are in trouble \
+-please join us at ${BOLD}#voidlinux${RESET} on ${BOLD}irc.libera.chat${RESET}.\n\n
+-${BOLD}https://www.voidlinux.org${RESET}\n\n" 16 80
++DIALOG --title "${BOLD} Woofix OS ${RESET}" --msgbox "\n
++Welcome to the Woofix OS installation. Woofix is a desktop system \
++built on Void Linux, with KDE Plasma.\n\n
++Choose ${BOLD}Local${RESET} as the source to install the system you see \
++in the live session. Installation guide and bug reports:\n\n
++${BOLD}https://github.com/Windowszalupa/woofix-iso${RESET}\n\n" 16 80
+ 
+ while true; do
+     menu
+diff --git a/isolinux/isolinux.cfg.in b/isolinux/isolinux.cfg.in
+index 6094bd5..332a0f3 100644
+--- a/isolinux/isolinux.cfg.in
++++ b/isolinux/isolinux.cfg.in
+@@ -23,32 +23,32 @@ MENU COLOR sel          * #ffffffff #FF5255FF *
+ LABEL linux
+ MENU LABEL @@BOOT_TITLE@@ @@KERNVER@@ @@ARCH@@
+ KERNEL /boot/vmlinuz
+-APPEND initrd=/boot/initrd root=live:CDLABEL=VOID_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@
++APPEND initrd=/boot/initrd root=live:CDLABEL=WOOFIX_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@
+ 
+ LABEL linuxram
+ MENU LABEL @@BOOT_TITLE@@ @@KERNVER@@ @@ARCH@@ (RAM)
+ KERNEL /boot/vmlinuz
+-APPEND initrd=/boot/initrd root=live:CDLABEL=VOID_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ rd.live.ram
++APPEND initrd=/boot/initrd root=live:CDLABEL=WOOFIX_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ rd.live.ram
+ 
+ LABEL linuxnogfx
+ MENU LABEL @@BOOT_TITLE@@ @@KERNVER@@ @@ARCH@@ (graphics disabled)
+ KERNEL /boot/vmlinuz
+-APPEND initrd=/boot/initrd root=live:CDLABEL=VOID_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ nomodeset
++APPEND initrd=/boot/initrd root=live:CDLABEL=WOOFIX_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ nomodeset
+ 
+ LABEL linuxa11y
+ MENU LABEL @@BOOT_TITLE@@ @@KERNVER@@ @@ARCH@@ with ^speech
+ KERNEL /boot/vmlinuz
+-APPEND initrd=/boot/initrd root=live:CDLABEL=VOID_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ live.accessibility live.autologin
++APPEND initrd=/boot/initrd root=live:CDLABEL=WOOFIX_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ live.accessibility live.autologin
+ 
+ LABEL linuxa11yram
+ MENU LABEL @@BOOT_TITLE@@ @@KERNVER@@ @@ARCH@@ with speech (^RAM)
+ KERNEL /boot/vmlinuz
+-APPEND initrd=/boot/initrd root=live:CDLABEL=VOID_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ live.accessibility live.autologin rd.live.ram
++APPEND initrd=/boot/initrd root=live:CDLABEL=WOOFIX_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ live.accessibility live.autologin rd.live.ram
+ 
+ LABEL linuxa11ynogfx
+ MENU LABEL @@BOOT_TITLE@@ @@KERNVER@@ @@ARCH@@ with speech (^graphics disabled)
+ KERNEL /boot/vmlinuz
+-APPEND initrd=/boot/initrd root=live:CDLABEL=VOID_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ live.accessibility live.autologin nomodeset
++APPEND initrd=/boot/initrd root=live:CDLABEL=WOOFIX_LIVE init=/sbin/init ro rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 vconsole.unicode=1 vconsole.keymap=@@KEYMAP@@ locale.LANG=@@LOCALE@@ @@BOOT_CMDLINE@@ live.accessibility live.autologin nomodeset
+ 
+ LABEL c
+ MENU LABEL Boot first HD found by BIOS
+diff --git a/mklive.sh b/mklive.sh
+index 82ac4c7..ae87c39 100644
+--- a/mklive.sh
++++ b/mklive.sh
+@@ -295,7 +295,7 @@ generate_grub_efi_boot() {
+ menuentry "${entrytitle}" --id "${id}" ${hotkey:+--hotkey $hotkey} {
+     set gfxpayload="keep"
+     linux (\${voidlive})/boot/${KERNEL_IMG} \\
+-        root=live:CDLABEL=VOID_LIVE ro init=/sbin/init \\
++        root=live:CDLABEL=WOOFIX_LIVE ro init=/sbin/init \\
+         rd.luks=0 rd.md=0 rd.dm=0 loglevel=4 gpt add_efi_memmap \\
+         vconsole.unicode=1 vconsole.keymap=${KEYMAP} locale.LANG=${LOCALE} ${cmdline}
+     initrd (\${voidlive})/boot/initrd
+@@ -460,7 +460,7 @@ generate_iso_image() {
+     XORRISO_ARGS=(
+         -iso-level 3 -rock -joliet -joliet-long -max-iso9660-filenames -omit-period
+         -omit-version-number -relaxed-filenames -allow-lowercase
+-        -volid VOID_LIVE
++        -volid WOOFIX_LIVE
+     )
+ 
+     if [ "$IMAGE_TYPE" = hybrid ]; then
