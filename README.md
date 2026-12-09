@@ -39,6 +39,10 @@ GitHub Actions гоняет проверки (`tests/check.sh`, shellcheck) на
 | `patches/mklive-woofix.patch` | правки void-mklive: имя Woofix в установщике и в имени хоста live, удаление live-настроек при установке |
 | `tools/sign-iso.sh`, `docs/SIGNING.md` | подпись образа minisign и её проверка |
 
+## Сообщество
+
+Discord: https://discord.gg/RsvK9VAXt · Telegram: https://t.me/WoofixOS
+
 ## Лицензии
 
 Скрипты и настройки: MIT или Apache-2.0 на выбор. Логотип и обои Woofix: CC BY-SA 4.0. Шрифты Onest и JetBrains Mono: SIL OFL 1.1, текст лицензии лежит в образе. void-mklive и `void-installer`: BSD-2-Clause, проект Void Linux.
