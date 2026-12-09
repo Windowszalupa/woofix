@@ -1,0 +1,44 @@
+name: Build packages
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    # The container and the unprivileged builder user follow void-packages CI.
+    container:
+      image: ghcr.io/void-linux/void-glibc-full
+      options: --privileged
+      volumes:
+        - /dev:/dev
+    steps:
+      - name: Prepare container
+        run: |
+          xbps-install -Syu xbps
+          xbps-install -yu
+          xbps-install -y sudo bash git curl xtools nftables python3 shellcheck
+          useradd -G xbuilder -M builder
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checks
+        run: |
+          shellcheck -x build.sh tests/check.sh
+          tests/check.sh
+
+      - name: Build
+        run: |
+          chown -R builder:builder .
+          sudo -Eu builder ./build.sh out
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: woofix-packages
+          path: out/*
+          if-no-files-found: error

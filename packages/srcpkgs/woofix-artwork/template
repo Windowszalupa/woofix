@@ -1,0 +1,37 @@
+# Template file for 'woofix-artwork'
+pkgname=woofix-artwork
+version=0.1.0
+revision=3
+create_wrksrc=yes
+depends="font-util plymouth"
+short_desc="Woofix OS logo, wallpapers, fonts and boot splash"
+maintainer="Windowszalupa <365761870+Windowszalupa@users.noreply.github.com>"
+license="CC-BY-SA-4.0, OFL-1.1, MIT, Apache-2.0"
+homepage="https://github.com/Windowszalupa/woofix-packages"
+_fonts=https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl
+distfiles="${_fonts}/onest/Onest%5Bwght%5D.ttf>Onest-wght.ttf
+ ${_fonts}/onest/OFL.txt>Onest-OFL.txt
+ ${_fonts}/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf>JetBrainsMono-wght.ttf
+ ${_fonts}/jetbrainsmono/JetBrainsMono-Italic%5Bwght%5D.ttf>JetBrainsMono-Italic-wght.ttf
+ ${_fonts}/jetbrainsmono/OFL.txt>JetBrainsMono-OFL.txt"
+checksum="966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31
+ 071195d8806e226faeee60259c28ca67b458227af5195a73f5cfcab06e3003bc
+ 48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda
+ 85ae2a5cd3f56baf1ce1c21a851322c58e3d8fbe8e8ad4a4d090a820dd7fe558
+ b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d"
+skip_extraction="Onest-wght.ttf Onest-OFL.txt JetBrainsMono-wght.ttf
+ JetBrainsMono-Italic-wght.ttf JetBrainsMono-OFL.txt"
+font_dirs="/usr/share/fonts/woofix"
+
+do_install() {
+	vsrccopy Onest-wght.ttf JetBrainsMono-wght.ttf \
+		JetBrainsMono-Italic-wght.ttf ${DESTDIR}/usr/share/fonts/woofix
+	vsrccopy Onest-OFL.txt JetBrainsMono-OFL.txt ${DESTDIR}/usr/share/licenses/${pkgname}
+
+	vinstall ${FILESDIR}/woofix-logo.png 644 usr/share/pixmaps
+	vmkdir usr/share/wallpapers
+	cp -R ${FILESDIR}/Woofix ${FILESDIR}/Woofix-Light ${DESTDIR}/usr/share/wallpapers/
+	vmkdir usr/share/plymouth/themes
+	cp -R ${FILESDIR}/plymouth ${DESTDIR}/usr/share/plymouth/themes/woofix
+	vlicense ${FILESDIR}/LICENSE-MIT
+}

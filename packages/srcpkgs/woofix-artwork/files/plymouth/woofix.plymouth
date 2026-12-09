@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Woofix
+Description=Woofix OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/woofix
+ScriptFile=/usr/share/plymouth/themes/woofix/woofix.script

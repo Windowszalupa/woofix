@@ -1,0 +1,5 @@
+case "${ACTION}" in
+post)
+	cp usr/share/woofix/os-release usr/lib/os-release
+	;;
+esac

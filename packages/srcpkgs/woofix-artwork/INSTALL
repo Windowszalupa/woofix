@@ -1,0 +1,10 @@
+# plymouthd.conf belongs to the plymouth package and ships with every line
+# commented out. Pick the Woofix splash there unless a theme is already set.
+case "${ACTION}" in
+post)
+	conf=etc/plymouth/plymouthd.conf
+	if [ -f "$conf" ] && ! grep -q '^Theme=' "$conf"; then
+		printf '[Daemon]\nTheme=woofix\n' >> "$conf"
+	fi
+	;;
+esac
