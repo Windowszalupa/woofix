@@ -1,0 +1,9 @@
+#!/usr/bin/python3
+"""Root helper, started by the interface through pkexec. pkexec clears the
+environment, so the module path is set here."""
+import sys
+
+sys.path.insert(0, "/usr/lib/woofix-installer")
+from woofix_installer.helper import main  # noqa: E402
+
+sys.exit(main())

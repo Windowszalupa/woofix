@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Woofix OS</vendor>
+  <vendor_url>https://woofix.xyz</vendor_url>
+  <action id="org.woofix.installer.helper">
+    <description>Install Woofix OS</description>
+    <description xml:lang="ru">Установка Woofix OS</description>
+    <message>Installing Woofix changes the disks of this computer.</message>
+    <message xml:lang="ru">Установка Woofix меняет диски этого компьютера.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/woofix-installer/helper</annotate>
+  </action>
+</policyconfig>

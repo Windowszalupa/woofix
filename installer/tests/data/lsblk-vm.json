@@ -1,0 +1,72 @@
+{
+   "blockdevices": [
+      {
+         "name": "sr0",
+         "path": "/dev/sr0",
+         "size": 1073741312,
+         "type": "rom",
+         "ro": true,
+         "rm": true,
+         "rota": false,
+         "tran": "sata",
+         "model": "QEMU DVD-ROM",
+         "fstype": null,
+         "label": null,
+         "mountpoints": [],
+         "pttype": null,
+         "log-sec": 512
+      },{
+         "name": "zram0",
+         "path": "/dev/zram0",
+         "size": 1027604480,
+         "type": "disk",
+         "ro": false,
+         "rm": false,
+         "rota": false,
+         "tran": null,
+         "model": null,
+         "fstype": null,
+         "label": null,
+         "mountpoints": [
+             "[SWAP]"
+         ],
+         "pttype": null,
+         "log-sec": 4096
+      },{
+         "name": "vda",
+         "path": "/dev/vda",
+         "size": 21474836480,
+         "type": "disk",
+         "ro": false,
+         "rm": false,
+         "rota": true,
+         "tran": "virtio",
+         "model": null,
+         "fstype": null,
+         "label": null,
+         "mountpoints": [],
+         "pttype": "dos",
+         "log-sec": 512,
+         "children": [
+            {
+               "name": "vda1",
+               "path": "/dev/vda1",
+               "size": 21473787904,
+               "type": "part",
+               "ro": false,
+               "rm": false,
+               "rota": true,
+               "tran": "virtio",
+               "model": null,
+               "fstype": "btrfs",
+               "label": null,
+               "mountpoints": [
+                   "/"
+               ],
+               "pttype": "dos",
+               "log-sec": 512
+            }
+         ]
+      }
+   ]
+}

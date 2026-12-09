@@ -1,0 +1,8 @@
+#!/usr/bin/python3
+"""Start the Woofix installer interface."""
+import sys
+
+sys.path.insert(0, "/usr/lib/woofix-installer")
+from woofix_installer.app import main  # noqa: E402
+
+sys.exit(main())
