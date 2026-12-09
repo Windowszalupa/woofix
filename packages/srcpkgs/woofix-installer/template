@@ -2,7 +2,6 @@
 pkgname=woofix-installer
 version=0.1.0
 revision=9
-wrksrc="woofix-${_commit}"
 build_wrksrc=installer
 _commit=2af19714b0915cae7104dc5e301aa2b14cea5f54
 depends="python3 python3-pyside6-declarative polkit util-linux btrfs-progs

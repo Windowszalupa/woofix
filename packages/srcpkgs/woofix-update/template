@@ -2,7 +2,6 @@
 pkgname=woofix-update
 version=0.1.0
 revision=4
-wrksrc="woofix-${_commit}"
 build_wrksrc=update
 _commit=2af19714b0915cae7104dc5e301aa2b14cea5f54
 depends="python3 python3-pyside6-declarative polkit snapper woofix-artwork"
