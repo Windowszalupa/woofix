@@ -1,3 +1,5 @@
+![Woofix OS](docs/design/github/out/banner-woofix.png)
+
 # Woofix OS
 
 Woofix OS — дружелюбный дистрибутив Linux на основе [Void Linux](https://voidlinux.org) (glibc, runit): KDE Plasma, свой установщик и снимок системы перед каждым обновлением. Маскот — далматинец Лапа.
