@@ -14,6 +14,10 @@ defaults:
   run:
     working-directory: packages
 
+# One publish at a time, so two pushes never race on woofix-repo.
+concurrency:
+  group: packages-${{ github.ref }}
+
 jobs:
   packages:
     runs-on: ubuntu-latest
@@ -29,7 +33,7 @@ jobs:
         run: |
           xbps-install -Syu xbps
           xbps-install -yu
-          xbps-install -y sudo bash git curl xtools nftables python3 shellcheck
+          xbps-install -y sudo bash git curl xtools nftables python3 shellcheck openssh
           useradd -G xbuilder -M builder
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,3 +53,38 @@ jobs:
           name: woofix-packages
           path: packages/out/*
           if-no-files-found: error
+
+      # Signed binary repository: https://github.com/Windowszalupa/woofix-repo
+      # Only new package files are added; a version already in the index stays as is.
+      - name: Publish to woofix-repo
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.WOOFIX_REPO_DEPLOY_KEY }}
+          SIGN_KEY: ${{ secrets.XBPS_SIGN_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keys=$(mktemp -d)
+          trap 'rm -rf "$keys"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$keys/deploy"
+          printf '%s\n' "$SIGN_KEY" > "$keys/sign.pem"
+          # Host key from https://api.github.com/meta, so the push cannot go elsewhere.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$keys/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $keys/deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=$keys/known_hosts -o StrictHostKeyChecking=yes"
+          umask 022
+          git clone -q git@github.com:Windowszalupa/woofix-repo.git /tmp/woofix-repo
+          repo=/tmp/woofix-repo/x86_64
+          mkdir -p "$repo"
+          cp --update=none out/*.xbps "$repo/"
+          xbps-rindex -a "$repo"/*.xbps
+          xbps-rindex -r "$repo"
+          xbps-rindex -c "$repo"
+          xbps-rindex --sign --signedby "Woofix OS <365761870+Windowszalupa@users.noreply.github.com>" --privkey "$keys/sign.pem" "$repo"
+          xbps-rindex --sign-pkg --privkey "$keys/sign.pem" "$repo"/*.xbps
+          cd /tmp/woofix-repo
+          git add -A
+          if git diff --cached --quiet; then echo "woofix-repo is up to date"; exit 0; fi
+          git -c user.name="Woofix CI" -c user.email="365761870+Windowszalupa@users.noreply.github.com" \
+            commit -q -m "Packages from Windowszalupa/woofix@${GITHUB_SHA::7}"
+          git push -q origin HEAD:main
