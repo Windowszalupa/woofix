@@ -2,11 +2,17 @@ name: Build packages
 
 on:
   push:
+    paths: ["packages/**", ".github/workflows/packages.yml"]
   pull_request:
+    paths: ["packages/**", ".github/workflows/packages.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: packages
 
 jobs:
   packages:
@@ -19,6 +25,7 @@ jobs:
         - /dev:/dev
     steps:
       - name: Prepare container
+        working-directory: /
         run: |
           xbps-install -Syu xbps
           xbps-install -yu
@@ -34,11 +41,11 @@ jobs:
 
       - name: Build
         run: |
-          chown -R builder:builder .
+          chown -R builder:builder ..
           sudo -Eu builder ./build.sh out
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: woofix-packages
-          path: out/*
+          path: packages/out/*
           if-no-files-found: error

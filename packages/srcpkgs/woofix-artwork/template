@@ -7,7 +7,7 @@ depends="font-util plymouth"
 short_desc="Woofix OS logo, wallpapers, fonts and boot splash"
 maintainer="Windowszalupa <365761870+Windowszalupa@users.noreply.github.com>"
 license="CC-BY-SA-4.0, OFL-1.1, MIT, Apache-2.0"
-homepage="https://github.com/Windowszalupa/woofix-packages"
+homepage="https://github.com/Windowszalupa/woofix/tree/main/packages"
 _fonts=https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl
 distfiles="${_fonts}/onest/Onest%5Bwght%5D.ttf>Onest-wght.ttf
  ${_fonts}/onest/OFL.txt>Onest-OFL.txt

@@ -8,7 +8,7 @@ depends="woofix-base woofix-artwork kde-plasma kde-baseapps sddm
 short_desc="Woofix OS KDE Plasma desktop with Woofix look and settings"
 maintainer="Windowszalupa <365761870+Windowszalupa@users.noreply.github.com>"
 license="MIT, Apache-2.0"
-homepage="https://github.com/Windowszalupa/woofix-packages"
+homepage="https://github.com/Windowszalupa/woofix/tree/main/packages"
 
 do_install() {
 	vinstall ${FILESDIR}/kdeglobals 644 etc/xdg

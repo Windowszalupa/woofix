@@ -4,11 +4,17 @@ name: Build ISO
 # is built by hand from the Actions tab or for a version tag.
 on:
   push:
+    paths: ["iso/**", ".github/workflows/iso.yml", "packages/**"]
   pull_request:
+    paths: ["iso/**", ".github/workflows/iso.yml", "packages/**"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: iso
 
 jobs:
   iso:
@@ -21,6 +27,7 @@ jobs:
         - /dev:/dev
     steps:
       - name: Prepare container
+        working-directory: /
         run: |
           xbps-install -Syu xbps
           xbps-install -yu
@@ -43,14 +50,12 @@ jobs:
 
       # xbps-src refuses root, so the packages are built by a plain user,
       # the way void-packages CI does it.
-      - name: Build woofix-packages
+      - name: Build packages from packages/
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
-          . ./sources.sh
           useradd -G xbuilder -m builder
-          git clone -q https://github.com/Windowszalupa/woofix-packages /tmp/wp
-          git -C /tmp/wp checkout -q "$WOOFIX_PACKAGES_REV"
+          cp -R ../packages /tmp/wp
           chown -R builder:builder /tmp/wp
           sudo -u builder /tmp/wp/build.sh /tmp/wp/out
 
@@ -62,5 +67,5 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         with:
           name: woofix-iso
-          path: out/*
+          path: iso/out/*
           if-no-files-found: error

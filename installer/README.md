@@ -1,6 +1,6 @@
 # woofix-installer
 
-Графический установщик Woofix OS: Qt 6 / QML и Python. Запускается из live-образа ([woofix-iso](https://github.com/Windowszalupa/woofix-iso)). Устройство описано в плане ([woofix-plan](https://github.com/Windowszalupa/woofix-plan), раздел «Установщик Woofix»).
+Графический установщик Woofix OS: Qt 6 / QML и Python. Запускается из live-образа ([woofix-iso](https://github.com/Windowszalupa/woofix)). Устройство описано в плане ([woofix-plan](https://github.com/Windowszalupa/woofix/tree/main/docs), раздел «Установщик Woofix»).
 
 Версия 0.1, альфа: проверяем на виртуальных машинах, на реальном компьютере пока только на дисках, которые не жалко.
 

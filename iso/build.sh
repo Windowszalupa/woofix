@@ -4,8 +4,8 @@
 # container, the way Void builds its own ISOs.
 #
 # Usage: WOOFIX_REPO=<dir> ./build.sh [output-dir]    (default: ./out)
-# WOOFIX_REPO is a local repository built by woofix-packages/build.sh at
-# WOOFIX_PACKAGES_REV from sources.sh. REPO overrides the Void mirror.
+# WOOFIX_REPO is a local repository built by ../packages/build.sh from the
+# same commit. REPO overrides the Void mirror.
 
 set -euo pipefail
 
@@ -17,7 +17,7 @@ out=${1:-$here/out}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 repo=${REPO:-https://repo-default.voidlinux.org/current}
-woofix_repo=$(cd "${WOOFIX_REPO:?set WOOFIX_REPO to the built woofix-packages}" && pwd)
+woofix_repo=$(cd "${WOOFIX_REPO:?set WOOFIX_REPO to the packages built by ../packages/build.sh}" && pwd)
 iso="woofix-live-x86_64-$(date -u +%Y%m%d)-kde.iso"
 
 work=$(mktemp -d)

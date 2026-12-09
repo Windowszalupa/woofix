@@ -142,7 +142,7 @@ index 8a1ca4f..d476c4c 100644
 +built on Void Linux, with KDE Plasma.\n\n
 +Choose ${BOLD}Local${RESET} as the source to install the system you see \
 +in the live session. Installation guide and bug reports:\n\n
-+${BOLD}https://github.com/Windowszalupa/woofix-iso${RESET}\n\n" 16 80
++${BOLD}https://github.com/Windowszalupa/woofix${RESET}\n\n" 16 80
  
  while true; do
      menu

@@ -1,13 +1,13 @@
 # Template file for 'woofix-base'
 pkgname=woofix-base
 version=0.1.0
-revision=2
+revision=3
 create_wrksrc=yes
 depends="nftables zramen earlyoom chrony"
 short_desc="Woofix OS base settings: os-release, firewall, sysctl"
 maintainer="Windowszalupa <365761870+Windowszalupa@users.noreply.github.com>"
 license="MIT, Apache-2.0"
-homepage="https://github.com/Windowszalupa/woofix-packages"
+homepage="https://github.com/Windowszalupa/woofix/tree/main/packages"
 distfiles="https://dl.flathub.org/repo/flathub.flatpakrepo"
 checksum=3371dd250e61d9e1633630073fefda153cd4426f72f4afa0c3373ae2e8fea03a
 skip_extraction="flathub.flatpakrepo"

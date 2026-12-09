@@ -1,6 +1,6 @@
 # woofix-packages
 
-Пакеты Woofix OS для xbps: шаблоны xbps-src поверх [void-packages](https://github.com/void-linux/void-packages). Из этих пакетов собирается ISO ([woofix-iso](https://github.com/Windowszalupa/woofix-iso)) и ставится система.
+Пакеты Woofix OS для xbps: шаблоны xbps-src поверх [void-packages](https://github.com/void-linux/void-packages). Из этих пакетов собирается ISO ([woofix-iso](https://github.com/Windowszalupa/woofix)) и ставится система.
 
 | Пакет | Что внутри |
 |---|---|

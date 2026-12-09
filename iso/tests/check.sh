@@ -14,7 +14,7 @@ for script in build.sh postsetup.sh tests/check.sh; do
 done
 
 repo=${REPO:-https://repo-default.voidlinux.org/current}
-# woofix-* come from woofix-packages, which has its own checks.
+# woofix-* come from ../packages, which has its own checks.
 for pkg in $(words packages.txt); do
 	[[ $pkg == woofix-* ]] && continue
 	xbps-query -R --repository="$repo" "$pkg" >/dev/null || bad "no such package: $pkg"

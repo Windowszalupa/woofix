@@ -1,6 +1,6 @@
 # woofix-iso
 
-Сборка live-образа **Woofix OS** с KDE Plasma. Woofix: дружелюбный дистрибутив на основе [Void Linux](https://voidlinux.org). План системы: [woofix-plan](https://github.com/Windowszalupa/woofix-plan).
+Сборка live-образа **Woofix OS** с KDE Plasma. Woofix: дружелюбный дистрибутив на основе [Void Linux](https://voidlinux.org). План системы: [woofix-plan](https://github.com/Windowszalupa/woofix/tree/main/docs).
 
 Первый ISO, этап 2 плана. В образе:
 
@@ -13,7 +13,7 @@
 - Firefox без телеметрии, Flathub в Discover;
 - sshd не включён.
 
-Оформление и настройки Woofix приходят пакетами из [woofix-packages](https://github.com/Windowszalupa/woofix-packages). Удалённого репозитория с обновлениями этих пакетов пока нет. Систему ставит графический установщик [woofix-installer](https://github.com/Windowszalupa/woofix-installer), ярлык «Установить Woofix» лежит на рабочем столе. Альфа: пробуй на виртуальной машине или на диске, который не жалко. Текстовый `void-installer` остался запасным вариантом, см. [docs/INSTALL.md](docs/INSTALL.md).
+Оформление и настройки Woofix приходят пакетами из [woofix-packages](https://github.com/Windowszalupa/woofix/tree/main/packages). Удалённого репозитория с обновлениями этих пакетов пока нет. Систему ставит графический установщик [woofix-installer](https://github.com/Windowszalupa/woofix/tree/main/installer), ярлык «Установить Woofix» лежит на рабочем столе. Альфа: пробуй на виртуальной машине или на диске, который не жалко. Текстовый `void-installer` остался запасным вариантом, см. [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Сборка
 
