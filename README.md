@@ -7,7 +7,7 @@ Woofix OS — дружелюбный дистрибутив Linux на осно�
 - [RICES.md](RICES.md) — варианты оформления рабочих столов.
 - Загрузчик: https://github.com/Windowszalupa/DoggeBOOT
 - Сайт: https://woofix.xyz
-- Сообщество: https://discord.gg/RsvK9VAXt
+- Сообщество: Discord https://discord.gg/RsvK9VAXt, Telegram https://t.me/WoofixOS
 
 Woofix не связан с проектом Void Linux и не одобрен им. Void Linux — проект его авторов.
 
